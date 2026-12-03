@@ -13,7 +13,7 @@ scenes=[
 ("BATIRMA TÜP YÖNTEMİ","Tünelin deniz altındaki bölümü, önceden üretilen büyük beton elemanlardan oluşuyor. Bu elemanlar yüzdürülerek yerlerine taşınıyor ve hazırlanan deniz tabanına kontrollü biçimde indiriliyor."),
 ("SU GEÇİRMEZ BAĞLANTILAR","Her tünel elemanı komşu parçaya özel sızdırmazlık contalarıyla bağlanıyor. Su basıncı, uygun tasarlanmış bağlantının sıkışmasına yardımcı oluyor. Beton yapı ve ek sızdırmazlık önlemleri birlikte çalışıyor."),
 ("BASINÇ VE DAYANIM","Derinlik arttıkça su basıncı da artıyor. Tünelin duvarları bu yükleri taşıyacak şekilde tasarlanıyor. Tünel boyunca yapısal dayanım, bağlantılar ve drenaj sistemleri birlikte değerlendiriliyor."),
-("MÜHENDİSLİĞİN GÜCÜ","Marmaray'ın deniz altındaki yolculuğunu mümkün kılan şey tek bir malzeme değil. Hesaplamalar, sızdırmaz bağlantılar ve dikkatli inşaat tekniklerinin bir araya gelmesi. Keşif Mekaniği. Bir sonraki keşifte görüşmek üzere.")
+("MÜHENDİSLİĞİN GÜCÜ","Marmaray'ın deniz altındaki yolculuğunu mümkün kılan şey tek bir malzeme değil. Hesaplamalar, sızdırmaz bağlantılar ve dikkatli inşaat tekniklerinin bir araya gelmesi. ")
 ]
 tts=EMA()
 def run(args): subprocess.run(args,check=True)
@@ -117,6 +117,40 @@ def make_intro():
     proc.stdin.close()
     if proc.wait(): raise RuntimeError("intro render failed")
 make_intro()
+CTA_START="Yeni keşifleri kaçırmamak için kanalımıza abone olmayı unutmayın."
+CTA_END="Videomuzu beğendiyseniz beğeni bırakmayı, kanalımıza abone olmayı ve bildirimleri açmayı unutmayın. Bir sonraki videoda neyi keşfedelim? Yorumlarda bize yazın. Videoyu meraklı arkadaşlarınızla paylaşabilirsiniz. Bir sonraki keşifte görüşmek üzere!"
+def make_cta(name,script,ending=False):
+    wav=f"output/{name}.wav"
+    tts.say(script,speed=0.95,seed=0,path=wav)
+    with wave.open(wav) as f: dur=f.getnframes()/f.getframerate()
+    cmd=["ffmpeg","-hide_banner","-loglevel","error","-y","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r",str(FPS),"-i","-","-i",wav,"-c:v","libx264","-preset","ultrafast","-crf","22","-pix_fmt","yuv420p","-c:a","aac","-ar","48000","-ac","1","-shortest",f"output/{name}.mp4"]
+    proc=subprocess.Popen(cmd,stdin=subprocess.PIPE)
+    items=["BEĞEN","ABONE OL","BİLDİRİMLERİ AÇ","YORUM YAZ","PAYLAŞ"] if ending else ["ABONE OL"]
+    for n in range(math.ceil(dur*FPS)):
+        t=n/FPS
+        im=Image.new("RGB",(W,H),(8,24,42));d=ImageDraw.Draw(im)
+        for k in range(70):
+            x=(k*137)%W;y=int((k*211-t*8)%H)
+            d.ellipse((x,y,x+3,y+3),fill=(38,92,112))
+        emblem(d,960,240,112,t)
+        d.text((960,408),"KEŞİF MEKANİĞİ",font=font(72,True),anchor="mm",fill="white")
+        d.text((960,500),"Merak et. Keşfet. Anla.",font=font(38),anchor="mm",fill=(82,216,212))
+        active=min(len(items)-1,int(t/dur*len(items)))
+        for j,label in enumerate(items):
+            width=320 if ending else 480
+            gap=18
+            x=int((W-(len(items)*width+(len(items)-1)*gap))/2+j*(width+gap))
+            selected=j==active
+            d.rounded_rectangle((x,615,x+width,710),radius=24,fill=(190,39,53) if selected and label=="ABONE OL" else ((27,113,122) if selected else (23,48,65)),outline=(82,216,212) if selected else (57,100,119),width=3)
+            d.text((x+width/2,662),label,font=font(26 if ending else 40,True),anchor="mm",fill="white")
+        d.text((960,830),"Bir sonraki keşifte görüşmek üzere!" if ending else "Yeni keşifleri kaçırma!",font=font(40),anchor="mm",fill=(210,232,237))
+        if ending:
+            d.text((960,915),"Bir sonraki videonun konusunu yorumlarda öner.",font=font(30),anchor="mm",fill=(145,220,224))
+        proc.stdin.write(im.tobytes())
+    proc.stdin.close()
+    if proc.wait(): raise RuntimeError("CTA render failed")
+make_cta("cta-start",CTA_START)
+make_cta("cta-end",CTA_END,True)
 for i,(_,script) in enumerate(scenes):
     wav=f"output/s{i}.wav";tts.say(script,speed=0.95,seed=0,path=wav)
     with wave.open(wav) as f: dur=f.getnframes()/f.getframerate()
@@ -127,8 +161,12 @@ for i,(_,script) in enumerate(scenes):
     proc.stdin.close()
     if proc.wait(): raise RuntimeError("ffmpeg failed")
 with open("output/list.txt","w") as f:
-    f.write("file 'intro.mp4'\n")
-    for i in range(len(scenes)): f.write(f"file 's{i}.mp4'\n")
+    for i in range(len(scenes)):
+        f.write(f"file 's{i}.mp4'\n")
+        if i==0:
+            f.write("file 'intro.mp4'\n")
+            f.write("file 'cta-start.mp4'\n")
+    f.write("file 'cta-end.mp4'\n")
 run(["ffmpeg","-hide_banner","-loglevel","error","-y","-f","concat","-safe","0","-i","output/list.txt","-c","copy","-movflags","+faststart","output/marmaray-pilot-v2.mp4"])
 # Original procedural ambient bed; no external music assets.
 src="output/marmaray-pilot-v2.mp4"
