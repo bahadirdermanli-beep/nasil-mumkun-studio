@@ -83,6 +83,30 @@ def technical_overlay(im,i,p):
     im.paste(layer,(48,510),layer)
     return im
 
+import hashlib, urllib.parse, urllib.request
+footage = {
+  0: ("Bosforo Istambul.webm", "ErikaGuetti / Wikimedia Commons • CC0"),
+  5: ("Marmaray tüneli.webm", "Kayra / Wikimedia Commons • CC BY 4.0")
+}
+def download_clip(name):
+    name=name.replace(" ","_")
+    h=hashlib.md5(name.encode("utf-8")).hexdigest()
+    url="https://upload.wikimedia.org/wikipedia/commons/"+h[0]+"/"+h[:2]+"/"+urllib.parse.quote(name)
+    dest=assets/name
+    req=urllib.request.Request(url,headers={"User-Agent":"KesifMekanigiStudio/1.0 (educational video production; Wikimedia attribution preserved)"})
+    with urllib.request.urlopen(req,timeout=90) as response, dest.open("wb") as f:
+        import shutil
+        shutil.copyfileobj(response,f)
+    return dest
+def prepare_clip(i,count):
+    name,credit=footage[i]
+    source=download_clip(name)
+    length=min(5.0,max(1.0,count/FPS*.55))
+    clip=out/f"clip{i}.mp4"
+    run(["ffmpeg","-hide_banner","-loglevel","error","-y","-i",str(source),"-t",str(length),"-an","-vf","scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,fps=30","-c:v","libx264","-preset","veryfast",str(clip)])
+    reader=subprocess.Popen(["ffmpeg","-hide_banner","-loglevel","error","-i",str(clip),"-f","rawvideo","-pix_fmt","rgb24","-"],stdout=subprocess.PIPE)
+    return reader,credit,int(length*FPS)
+
 for i,(name,script) in enumerate(scenes):
     wav=out/f"s{i}.wav";tts.say(script,speed=.95,seed=0,path=str(wav))
     with wave.open(str(wav)) as f: dur=f.getnframes()/f.getframerate()
@@ -90,6 +114,8 @@ for i,(name,script) in enumerate(scenes):
     original=ImageOps.fit(Image.open(assets/name).convert("RGB"),(W,H),Image.Resampling.LANCZOS)
     cmd=["ffmpeg","-hide_banner","-loglevel","error","-y","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r",str(FPS),"-i","-","-i",str(wav),"-c:v","libx264","-preset","veryfast","-crf","21","-pix_fmt","yuv420p","-c:a","aac","-ar","48000","-ac","1","-shortest",str(out/f"s{i}.mp4")]
     proc=subprocess.Popen(cmd,stdin=subprocess.PIPE)
+    clip_info=prepare_clip(i,count) if i in footage else None
+    clip_start=int(count*.22)
     for frame in range(count):
         t=frame/FPS
         p=frame/max(1,count-1)
@@ -100,20 +126,32 @@ for i,(name,script) in enumerate(scenes):
         im=original.transform((W,H),Image.Transform.AFFINE,
             (inv,0,(W-W*inv)/2,0,inv,(H-H*inv)/2),
             resample=Image.Resampling.BICUBIC)
-        im=technical_overlay(im,i,p)
+        real=False
+        if clip_info and clip_start<=frame<clip_start+clip_info[2]:
+            data=clip_info[0].stdout.read(W*H*3)
+            if len(data)==W*H*3:
+                shot=Image.frombytes('RGB',(W,H),data)
+                blend=smooth((frame-clip_start)/12)*smooth((clip_start+clip_info[2]-frame)/12)
+                im=Image.blend(im,shot,blend)
+                real=True
+        if not real: im=technical_overlay(im,i,p)
         im.paste(logo,(W-136,126),logo)
         d=ImageDraw.Draw(im)
         d.rounded_rectangle((35,1008,880,1060),radius=12,fill=(5,22,40))
-        d.text((55,1034),"TEMSİLİ YAPAY ZEKÂ GÖRSELİ • YAYIN ÖNCESİ TEKNİK KONTROL",font=font(21,True),anchor="lm",fill=(200,238,242))
+        d.text((55,1034),clip_info[1] if real else "TEMSİLİ YAPAY ZEKÂ GÖRSELİ • YAYIN ÖNCESİ TEKNİK KONTROL",font=font(21,True),anchor="lm",fill=(200,238,242))
         if i==6:
             d.rounded_rectangle((1310,960,1880,1048),radius=16,fill=(7,36,55),outline=(62,210,225),width=3)
             d.text((1595,1004),"HYPE • BİLDİRİMLERİ AÇ",font=font(30,True),anchor="mm",fill="white")
         fade=min(1,t/.25,max(0,(dur-t)/.25))
         if fade<1: im=Image.blend(Image.new("RGB",(W,H),(5,19,35)),im,fade)
         proc.stdin.write(im.tobytes())
+    if clip_info:
+        clip_info[0].stdout.close()
+        clip_info[0].terminate()
+        clip_info[0].wait()
     proc.stdin.close()
     if proc.wait(): raise RuntimeError("render failed")
 (out/"list.txt").write_text("".join(f"file 's{i}.mp4'\n" for i in range(len(scenes))))
-target=str(out/"marmaray-pilot-v9.mp4")
+target=str(out/"marmaray-pilot-v10.mp4")
 run(["ffmpeg","-hide_banner","-loglevel","error","-y","-f","concat","-safe","0","-i",str(out/"list.txt"),"-c","copy","-movflags","+faststart",target])
 run(["ffprobe","-v","error","-show_format","-show_streams",target])
