@@ -197,10 +197,10 @@ with open("output/list.txt","w") as f:
             f.write("file 'intro.mp4'\n")
             f.write("file 'cta-start.mp4'\n")
     f.write("file 'cta-end.mp4'\n")
-run(["ffmpeg","-hide_banner","-loglevel","error","-y","-f","concat","-safe","0","-i","output/list.txt","-c","copy","-movflags","+faststart","output/marmaray-pilot-v2.mp4"])
+run(["ffmpeg","-hide_banner","-loglevel","error","-y","-f","concat","-safe","0","-i","output/list.txt","-c","copy","-movflags","+faststart","output/marmaray-pilot-v6.mp4"])
 # Original procedural ambient bed; no external music assets.
-src="output/marmaray-pilot-v2.mp4"
+src="output/marmaray-pilot-v6.mp4"
 mixed="output/mixed.mp4"
 run(["ffmpeg","-hide_banner","-loglevel","error","-y","-i",src,"-f","lavfi","-i","aevalsrc=0.025*(sin(2*PI*55*t)+0.4*sin(2*PI*82.5*t))*(0.65+0.35*sin(2*PI*0.12*t)):s=48000","-filter_complex","[0:a]loudnorm=I=-16:TP=-1.5:LRA=11[voice];[voice][1:a]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.85[a]","-map","0:v","-map","[a]","-c:v","copy","-c:a","aac","-b:a","192k","-movflags","+faststart",mixed])
 os.replace(mixed,src)
-run(["ffprobe","-v","error","-show_format","-show_streams","output/marmaray-pilot-v2.mp4"])
+run(["ffprobe","-v","error","-show_format","-show_streams","output/marmaray-pilot-v6.mp4"])
