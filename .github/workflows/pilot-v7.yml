@@ -1,9 +1,12 @@
-name: Kesif Mekanigi - Marmaray V7
+name: Kesif Mekanigi - Marmaray V8
 on:
   workflow_dispatch:
   push:
     paths:
       - kesif-v7-assets.zip
+      - studio/pilot_v7.py
+      - .github/workflows/pilot-v7.yml
+      - studio/render-trigger.txt
 permissions:
   contents: read
 jobs:
@@ -24,7 +27,7 @@ jobs:
       - run: python studio/pilot_v7.py
       - uses: actions/upload-artifact@v4
         with:
-          name: marmaray-pilot-v7
-          path: output-v7/marmaray-pilot-v7.mp4
+          name: marmaray-pilot-v8
+          path: output-v7/marmaray-pilot-v8.mp4
           if-no-files-found: error
           retention-days: 7
