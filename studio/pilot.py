@@ -17,11 +17,40 @@ scenes=[
 ]
 tts=EMA()
 def run(args): subprocess.run(args,check=True)
+@lru_cache(maxsize=2)
+def base_background(water=False):
+    yy,xx=np.mgrid[0:270,0:480].astype(np.float32)
+    glow=np.exp(-(((xx-270)/170)**2+((yy-110)/105)**2))
+    rim=np.exp(-(((xx-435)/95)**2+((yy-35)/70)**2))
+    rgb=np.stack([5+8*glow+3*rim,14+49*glow+34*rim,32+67*glow+50*rim],axis=-1)
+    return Image.fromarray(np.uint8(rgb)).resize((W,H),Image.Resampling.BICUBIC)
+def cinematic(t,water=False):
+    im=base_background(water).copy()
+    d=ImageDraw.Draw(im)
+    if not water:
+        d.ellipse((1450,-330,2390,610),fill=(5,17,36),outline=(38,145,188),width=5)
+        d.arc((1430,-350,2410,630),70,220,fill=(50,195,224),width=5)
+        d.ellipse((-360,720,390,1470),fill=(6,24,47),outline=(27,110,148),width=4)
+    cx,cy=(960,515) if not water else (1500,450)
+    for j,r in enumerate((230,300,410,520,660)):
+        box=(cx-r,cy-r,cx+r,cy+r)
+        a=(t*(9 if j%2 else -6)+j*53)%360
+        d.arc(box,0,359,fill=(15,49,73),width=2)
+        d.arc(box,a,a+65,fill=(29,122,151),width=3)
+        d.arc(box,a+140,a+166,fill=(60,185,206),width=4)
+        for k in range(0,360,15):
+            q=math.radians(k+a*.2)
+            d.line((cx+math.cos(q)*(r-9),cy+math.sin(q)*(r-9),cx+math.cos(q)*r,cy+math.sin(q)*r),fill=(28,80,103),width=2)
+    for k in range(95):
+        x=int((k*173+math.sin(t*.3+k)*22)%W)
+        y=int((k*251-t*(3+k%5))%H)
+        b=int(75+45*math.sin(t+k))
+        rr=1+k%3
+        d.ellipse((x,y,x+rr,y+rr),fill=(b//3,b,min(255,b+35)))
+    return im
 def draw_scene(i,t,duration):
     p=min(1,t/duration)
-    im=Image.new("RGB",(W,H),(8,24,42)); d=ImageDraw.Draw(im)
-    for y in range(180,780,5):
-        q=(y-180)/600; d.rectangle((0,y,W,y+5),fill=(int(12-5*q),int(80-47*q),int(109-52*q)))
+    im=cinematic(t,water=True); d=ImageDraw.Draw(im)
     for k in range(12):
         y=220+k*42; pts=[(x,y+int(5*math.sin(x/110+t*1.3+k))) for x in range(0,W+20,20)]
         d.line(pts,fill=(20,82,108),width=2)
@@ -60,7 +89,7 @@ def draw_scene(i,t,duration):
     labels=[("Deniz suyu","Beton tünel"),("Yüzdürme ve indirme","Hazırlanan taban"),("Elastik conta","Beton eleman"),("Hidrostatik yük","Taşıyıcı yapı"),("Hesaplama","Sızdırmazlık")]
     for j,label in enumerate(labels[i]):
         x=95+j*420
-        d.rounded_rectangle((x,235,x+390,302),radius=16,fill=(9,36,54),outline=(60,142,159),width=2)
+        d.rounded_rectangle((x,235,x+390,302),radius=16,fill=(10,42,62),outline=(75,192,210),width=2)
         d.ellipse((x+20,260,x+34,274),fill=(250,200,85))
         d.text((x+50,268),label,font=font(28,True),anchor="lm",fill=(220,239,242))
     if i==1:
@@ -79,7 +108,7 @@ def draw_scene(i,t,duration):
         else: cur=nxt
     if cur:chunks.append(cur)
     cap=chunks[min(len(chunks)-1,int(p*len(chunks)))]
-    d.rounded_rectangle((160,920,1760,1010),radius=18,fill=(16,37,54))
+    d.rounded_rectangle((160,920,1760,1010),radius=18,fill=(12,32,49),outline=(37,89,110),width=2)
     d.text((W/2,965),cap,font=font(36),anchor="mm",fill="white")
     d.rectangle((90,1040,1830,1045),fill=(34,58,72));d.rectangle((90,1040,90+int(1740*(i+p)/len(scenes)),1045),fill=(78,217,209))
     fade=min(1,t/.35,max(0,(duration-t)/.35))
@@ -88,6 +117,7 @@ def draw_scene(i,t,duration):
 def emblem(d,x,y,r,t):
     cyan=(82,216,212)
     d.ellipse((x-r,y-r,x+r,y+r),outline=cyan,width=max(2,int(r*.045)))
+    d.arc((x-r-8,y-r-8,x+r+8,y+r+8),t*35,t*35+95,fill=(132,237,249),width=max(2,int(r*.025)))
     for k in range(12):
         a=k*math.pi/6+t*.5
         pts=[(x+math.cos(a+b)*r*q,y+math.sin(a+b)*r*q) for b,q in [(-.12,.78),(-.12,.96),(.12,.96),(.12,.78)]]
@@ -103,7 +133,7 @@ def make_intro():
     proc=subprocess.Popen(cmd,stdin=subprocess.PIPE)
     for n in range(90):
         t=n/FPS
-        im=Image.new("RGB",(W,H),(8,24,42)); d=ImageDraw.Draw(im)
+        im=cinematic(t); d=ImageDraw.Draw(im)
         for k in range(65):
             x=(k*137)%W;y=(k*211)%H
             rr=2+k%3
@@ -128,7 +158,7 @@ def make_cta(name,script,ending=False):
     items=["BEĞEN","ABONE OL","BİLDİRİMLERİ AÇ","YORUM YAZ","HYPE","PAYLAŞ"] if ending else ["ABONE OL"]
     for n in range(math.ceil(dur*FPS)):
         t=n/FPS
-        im=Image.new("RGB",(W,H),(8,24,42));d=ImageDraw.Draw(im)
+        im=cinematic(t);d=ImageDraw.Draw(im)
         for k in range(70):
             x=(k*137)%W;y=int((k*211-t*8)%H)
             d.ellipse((x,y,x+3,y+3),fill=(38,92,112))
