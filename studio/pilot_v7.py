@@ -25,23 +25,69 @@ scenes=[
 ("outro.jpg","Videomuzu beğendiyseniz beğeni bırakmayı, kanalımıza abone olmayı ve bildirimleri açmayı unutmayın. Hype özelliği kullanılabiliyorsa Hype vererek destek olabilirsiniz. Bir sonraki keşfimizi yorumlarda önerin ve videoyu arkadaşlarınızla paylaşın.")
 ]
 logo=Image.open(assets/"logo.png").convert("RGBA");logo.thumbnail((112,112),Image.Resampling.LANCZOS)
+# Independent schematic overlays, not annotations of actual tunnel geometry.
+from functools import lru_cache
+font=lru_cache(maxsize=32)(font)
+def smooth(v):
+    v=max(0,min(1,v))
+    return v*v*(3-2*v)
+def technical_overlay(im,i,p):
+    if i not in (0,2,3,4,5): return im
+    alpha=smooth(p/.13)*smooth((1-p)/.12)
+    if alpha<=0: return im
+    # Render a compact, independent diagram over the moving image.
+    layer=Image.new("RGBA",(1000,460),(0,0,0,0))
+    d=ImageDraw.Draw(layer)
+    cyan=(80,224,235,255); white=(239,249,255,255); muted=(155,190,205,255)
+    d.rounded_rectangle((4,4,996,456),radius=30,fill=(5,24,42,225),outline=(60,170,190,220),width=2)
+    titles={0:"SU ALTI MÜHENDİSLİĞİ",2:"BATIRMA TÜP YÖNTEMİ",3:"SIZDIRMAZ BAĞLANTI",4:"DERİNLİK VE BASINÇ",5:"ÜÇ TEMEL İLKE"}
+    d.text((40,32),titles[i],font=font(34,True),fill=white)
+    d.text((960,432),"ŞEMATİK GÖSTERİM • ÖLÇEKSİZ",font=font(18),fill=muted,anchor="rs")
+    def arrow(x,y,yy):
+        d.line((x,y,x,yy),fill=cyan,width=5)
+        d.polygon([(x-10,yy-14),(x+10,yy-14),(x,yy)],fill=cyan)
+    q=smooth((p-.12)/.68)
+    if i==2:
+        d.rectangle((42,132,958,332),fill=(12,65,92,210))
+        d.line((42,132,958,132),fill=cyan,width=3)
+        d.line((42,332,958,332),fill=muted,width=4)
+        y=155+q*110
+        d.rounded_rectangle((350,y,650,y+60),radius=10,fill=(125,156,170,255),outline=white,width=3)
+        for x in (300,700): arrow(x,150,210+q*95)
+        d.text((500,378),"Hazırlanan tüp elemanı deniz tabanına indirilir.",font=font(26),fill=white,anchor="mm")
+    elif i==3:
+        gap=90*(1-q)+14
+        d.rounded_rectangle((80,150,500-gap/2,300),radius=12,fill=(100,136,155),outline=white,width=3)
+        d.rounded_rectangle((500+gap/2,150,920,300),radius=12,fill=(100,136,155),outline=white,width=3)
+        d.rounded_rectangle((490,144,510,306),radius=7,fill=cyan)
+        for x in (450,550):
+            d.line((x,125,500,144),fill=muted,width=2)
+        d.text((500,105),"Conta bölgesi",font=font(25,True),fill=cyan,anchor="mm")
+        d.text((500,365),"Bağlantı ve conta birlikte su geçişini sınırlar.",font=font(26),fill=white,anchor="mm")
+    elif i==4:
+        for j in range(4):
+            y=130+j*62
+            d.line((55,y,945,y),fill=(38,88,110),width=2)
+            length=(18+j*9)*smooth((p-.08-j*.12)/.30)
+            for x in range(180,900,150):
+                if length>2: arrow(x,y-length,y)
+        d.text((500,378),"Derinlik arttıkça su basıncı artar.",font=font(28,True),fill=white,anchor="mm")
+    else:
+        for j,label in enumerate(("Yapısal dayanım","Sızdırmazlık","Kontrollü inşaat")):
+            x=40+j*310
+            f=smooth((p-.08-j*.12)/.30)
+            d.rounded_rectangle((x,145,x+290,300),radius=16,outline=muted,width=2)
+            d.rectangle((x+18,267,x+18+254*f,275),fill=cyan)
+            d.text((x+145,218),label,font=font(24,True),fill=white,anchor="mm")
+    layer.putalpha(layer.getchannel("A").point([int(v*alpha) for v in range(256)]))
+    im.paste(layer,(48,510),layer)
+    return im
+
 for i,(name,script) in enumerate(scenes):
     wav=out/f"s{i}.wav";tts.say(script,speed=.95,seed=0,path=str(wav))
     with wave.open(str(wav)) as f: dur=f.getnframes()/f.getframerate()
     count=math.ceil(dur*FPS)
     original=ImageOps.fit(Image.open(assets/name).convert("RGB"),(W,H),Image.Resampling.LANCZOS)
-    if i==4:
-        # Avoid generated pressure numbers entirely.
-        d=ImageDraw.Draw(original)
-        d.rectangle((0,0,W,H),fill=(5,25,45))
-        for j in range(5):
-            y=220+j*145
-            d.line((120,y,1740,y),fill=(20,76,100),width=2)
-            for x in range(400,1600,220):
-                d.line((x,y-65,x,y-10),fill=(48,208,228),width=4+j*2)
-                d.polygon([(x-12,y-19),(x+12,y-19),(x,y)],fill=(48,208,228))
-        d.text((960,90),"DERİNLİK VE SU BASINCI",font=font(62,True),anchor="mm",fill="white")
-        d.text((960,915),"Derinlik arttıkça hidrostatik basınç artar.",font=font(42),anchor="mm",fill=(132,230,240))
     cmd=["ffmpeg","-hide_banner","-loglevel","error","-y","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r",str(FPS),"-i","-","-i",str(wav),"-c:v","libx264","-preset","veryfast","-crf","21","-pix_fmt","yuv420p","-c:a","aac","-ar","48000","-ac","1","-shortest",str(out/f"s{i}.mp4")]
     proc=subprocess.Popen(cmd,stdin=subprocess.PIPE)
     for frame in range(count):
@@ -49,11 +95,12 @@ for i,(name,script) in enumerate(scenes):
         p=frame/max(1,count-1)
         # Continuous subpixel camera transform; no integer crop or flickering particles.
         ease=p*p*(3-2*p)
-        z=1+(.045 if i in (0,2,3,5) else 0)*ease
+        z=1+(.045 if i in (0,2,3,4,5) else 0)*ease
         inv=1/z
         im=original.transform((W,H),Image.Transform.AFFINE,
             (inv,0,(W-W*inv)/2,0,inv,(H-H*inv)/2),
             resample=Image.Resampling.BICUBIC)
+        im=technical_overlay(im,i,p)
         im.paste(logo,(W-136,126),logo)
         d=ImageDraw.Draw(im)
         d.rounded_rectangle((35,1008,880,1060),radius=12,fill=(5,22,40))
@@ -67,6 +114,6 @@ for i,(name,script) in enumerate(scenes):
     proc.stdin.close()
     if proc.wait(): raise RuntimeError("render failed")
 (out/"list.txt").write_text("".join(f"file 's{i}.mp4'\n" for i in range(len(scenes))))
-target=str(out/"marmaray-pilot-v8.mp4")
+target=str(out/"marmaray-pilot-v9.mp4")
 run(["ffmpeg","-hide_banner","-loglevel","error","-y","-f","concat","-safe","0","-i",str(out/"list.txt"),"-c","copy","-movflags","+faststart",target])
 run(["ffprobe","-v","error","-show_format","-show_streams",target])
