@@ -1,0 +1,30 @@
+name: Kesif Mekanigi - Marmaray V7
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - kesif-v7-assets.zip
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate source assets
+        run: test -s kesif-v7-assets.zip
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install ema-lightning pillow
+      - run: python studio/pilot_v7.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: marmaray-pilot-v7
+          path: output-v7/marmaray-pilot-v7.mp4
+          if-no-files-found: error
+          retention-days: 7
