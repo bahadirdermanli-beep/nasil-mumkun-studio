@@ -4,6 +4,8 @@ from ema_lightning import EMA
 import numpy as np
 os.makedirs("output",exist_ok=True)
 W,H,FPS=1920,1080,30
+from functools import lru_cache
+@lru_cache(maxsize=32)
 def font(n,b=False):
     return ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans"+("-Bold" if b else "")+".ttf",n)
 scenes=[
@@ -26,6 +28,14 @@ def draw_scene(i,t,duration):
     d.polygon([(0,720),(400,760),(960,795),(1500,750),(1920,690),(1920,900),(0,900)],fill=(43,53,57))
     d.text((92,55),"NASIL MÜMKÜN?   /   MÜHENDİSLİK",font=font(30,True),fill=(85,216,216))
     d.text((92,106),scenes[i][0],font=font(54,True),fill="white")
+    d.rounded_rectangle((1600,65,1825,126),radius=24,fill=(20,48,65))
+    d.text((1712,95),f"BÖLÜM {i+1:02d} / 05",font=font(24,True),anchor="mm",fill=(145,220,224))
+    for k in range(36):
+        x=int((k*173+37*math.sin(t*.7+k))%W)
+        yy=int(210+(k*79-t*(9+k%5))%490)
+        rr=2+k%4
+        d.ellipse((x-rr,yy-rr,x+rr,yy+rr),fill=(45,109,131))
+    d.line((92,190,1828,190),fill=(57,100,119),width=2)
     if i==1:
         y=int(280+340*min(1,p*1.4)); d.line((750,205,750,y),fill=(235,189,89),width=4); d.line((1170,205,1170,y),fill=(235,189,89),width=4)
         d.rounded_rectangle((650,y,1270,y+130),radius=16,fill=(150,165,170),outline=(220,230,230),width=5)
@@ -46,6 +56,19 @@ def draw_scene(i,t,duration):
             x=int(270+1050*p)
             d.rounded_rectangle((x,635,x+290,715),radius=18,fill=(225,230,235))
             for j in range(4): d.rectangle((x+20+j*64,650,x+68+j*64,676),fill=(35,111,150))
+    labels=[("Deniz suyu","Beton tünel"),("Yüzdürme ve indirme","Hazırlanan taban"),("Elastik conta","Beton eleman"),("Hidrostatik yük","Taşıyıcı yapı"),("Hesaplama","Sızdırmazlık")]
+    for j,label in enumerate(labels[i]):
+        x=95+j*420
+        d.rounded_rectangle((x,235,x+390,302),radius=16,fill=(9,36,54),outline=(60,142,159),width=2)
+        d.ellipse((x+20,260,x+34,274),fill=(250,200,85))
+        d.text((x+50,268),label,font=font(28,True),anchor="lm",fill=(220,239,242))
+    if i==1:
+        d.line((1270,y+65,1450,y+65,1450,420),fill=(250,200,85),width=3)
+        d.text((1460,420),"Tüp elemanı",font=font(25,True),fill=(255,216,118))
+    if i==4 and p>.68:
+        d.rounded_rectangle((380,345,1540,515),radius=30,fill=(9,30,48),outline=(85,216,216),width=3)
+        d.text((960,401),"NASIL MÜMKÜN?",font=font(62,True),anchor="mm",fill="white")
+        d.text((960,472),"Merak et. Keşfet. Anla.",font=font(32),anchor="mm",fill=(85,216,216))
     d.text((95,830),"Şematik gösterim • Ölçekli değildir",font=font(25),fill=(160,185,195))
     d.rectangle((0,895,W,H),fill=(7,19,33))
     words=scenes[i][1].split(); chunks=[]; cur=""
@@ -55,8 +78,11 @@ def draw_scene(i,t,duration):
         else: cur=nxt
     if cur:chunks.append(cur)
     cap=chunks[min(len(chunks)-1,int(p*len(chunks)))]
+    d.rounded_rectangle((160,920,1760,1010),radius=18,fill=(16,37,54))
     d.text((W/2,965),cap,font=font(36),anchor="mm",fill="white")
     d.rectangle((90,1040,1830,1045),fill=(34,58,72));d.rectangle((90,1040,90+int(1740*(i+p)/len(scenes)),1045),fill=(78,217,209))
+    fade=min(1,t/.35,max(0,(duration-t)/.35))
+    if fade<1: im=Image.blend(Image.new('RGB',(W,H),(7,19,33)),im,fade)
     return im
 for i,(_,script) in enumerate(scenes):
     wav=f"output/s{i}.wav";tts.say(script,speed=0.95,seed=0,path=wav)
@@ -70,4 +96,9 @@ for i,(_,script) in enumerate(scenes):
 with open("output/list.txt","w") as f:
     for i in range(len(scenes)): f.write(f"file 's{i}.mp4'\n")
 run(["ffmpeg","-hide_banner","-loglevel","error","-y","-f","concat","-safe","0","-i","output/list.txt","-c","copy","-movflags","+faststart","output/marmaray-pilot-v2.mp4"])
+# Original procedural ambient bed; no external music assets.
+src="output/marmaray-pilot-v2.mp4"
+mixed="output/mixed.mp4"
+run(["ffmpeg","-hide_banner","-loglevel","error","-y","-i",src,"-f","lavfi","-i","aevalsrc=0.025*(sin(2*PI*55*t)+0.4*sin(2*PI*82.5*t))*(0.65+0.35*sin(2*PI*0.12*t)):s=48000","-filter_complex","[0:a]loudnorm=I=-16:TP=-1.5:LRA=11[voice];[voice][1:a]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.85[a]","-map","0:v","-map","[a]","-c:v","copy","-c:a","aac","-b:a","192k","-movflags","+faststart",mixed])
+os.replace(mixed,src)
 run(["ffprobe","-v","error","-show_format","-show_streams","output/marmaray-pilot-v2.mp4"])
