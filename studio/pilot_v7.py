@@ -3,7 +3,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 from ema_lightning import EMA
 W,H,FPS=1920,1080,30
-out=Path("output-v7");out.mkdir(exist_ok=True)
+out=Path("output-"+os.environ.get("EPISODE_MODE","long"));out.mkdir(exist_ok=True)
 assets=out/"assets";assets.mkdir(exist_ok=True)
 names=["opening.jpg","immersion.jpg","seals.jpg","pressure.jpg","final.jpg","outro.jpg","logo.png","banner.jpg"]
 with zipfile.ZipFile("kesif-v7-assets.zip") as z:
@@ -24,6 +24,13 @@ scenes=[
 ("final.jpg","Marmaray gibi bir projenin başarısı hesaplamalara, sızdırmazlık önlemlerine ve dikkatli inşaat tekniklerine dayanır."),
 ("outro.jpg","Videomuzu beğendiyseniz beğeni bırakmayı, kanalımıza abone olmayı ve bildirimleri açmayı unutmayın. Hype özelliği kullanılabiliyorsa Hype vererek destek olabilirsiniz. Bir sonraki keşfimizi yorumlarda önerin ve videoyu arkadaşlarınızla paylaşın.")
 ]
+from marmaray_episode import CHAPTERS, LONG_TITLE, SHORT_TITLE, SOURCES, SPONSOR
+mode=os.environ.get("EPISODE_MODE","long")
+if mode=="long":
+    scenes=[(name,script) for name,kind,script in CHAPTERS]
+    kinds=[kind for name,kind,script in CHAPTERS]
+else:
+    kinds=list(range(len(scenes)))
 logo=Image.open(assets/"logo.png").convert("RGBA");logo.thumbnail((112,112),Image.Resampling.LANCZOS)
 # Independent schematic overlays, not annotations of actual tunnel geometry.
 from functools import lru_cache
@@ -108,20 +115,22 @@ def prepare_clip(i,count):
     return reader,credit,int(length*FPS)
 
 for i,(name,script) in enumerate(scenes):
+    kind=kinds[i]
     wav=out/f"s{i}.wav";tts.say(script,speed=.95,seed=0,path=str(wav))
     with wave.open(str(wav)) as f: dur=f.getnframes()/f.getframerate()
     count=math.ceil(dur*FPS)
     original=ImageOps.fit(Image.open(assets/name).convert("RGB"),(W,H),Image.Resampling.LANCZOS)
     cmd=["ffmpeg","-hide_banner","-loglevel","error","-y","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r",str(FPS),"-i","-","-i",str(wav),"-c:v","libx264","-preset","veryfast","-crf","21","-pix_fmt","yuv420p","-c:a","aac","-ar","48000","-ac","1","-shortest",str(out/f"s{i}.mp4")]
     proc=subprocess.Popen(cmd,stdin=subprocess.PIPE)
-    clip_info=prepare_clip(i,count) if i in footage else None
+    clip_key=({0:0,14:5}.get(i) if mode=="long" else (i if i in footage else None))
+    clip_info=prepare_clip(clip_key,count) if clip_key is not None else None
     clip_start=int(count*.22)
     for frame in range(count):
         t=frame/FPS
         p=frame/max(1,count-1)
         # Continuous subpixel camera transform; no integer crop or flickering particles.
         ease=p*p*(3-2*p)
-        z=1+(.045 if i in (0,2,3,4,5) else 0)*ease
+        z=1+(.045 if kind in (0,2,3,4,5) else 0)*ease
         inv=1/z
         im=original.transform((W,H),Image.Transform.AFFINE,
             (inv,0,(W-W*inv)/2,0,inv,(H-H*inv)/2),
@@ -139,7 +148,7 @@ for i,(name,script) in enumerate(scenes):
         d=ImageDraw.Draw(im)
         d.rounded_rectangle((35,1008,880,1060),radius=12,fill=(5,22,40))
         d.text((55,1034),clip_info[1] if real else "TEMSİLİ YAPAY ZEKÂ GÖRSELİ • YAYIN ÖNCESİ TEKNİK KONTROL",font=font(21,True),anchor="lm",fill=(200,238,242))
-        if i==6:
+        if kind==6:
             d.rounded_rectangle((1310,960,1880,1048),radius=16,fill=(7,36,55),outline=(62,210,225),width=3)
             d.text((1595,1004),"HYPE • BİLDİRİMLERİ AÇ",font=font(30,True),anchor="mm",fill="white")
         fade=min(1,t/.25,max(0,(dur-t)/.25))
@@ -152,6 +161,13 @@ for i,(name,script) in enumerate(scenes):
     proc.stdin.close()
     if proc.wait(): raise RuntimeError("render failed")
 (out/"list.txt").write_text("".join(f"file 's{i}.mp4'\n" for i in range(len(scenes))))
-target=str(out/"marmaray-pilot-v10.mp4")
+target=str(out/"marmaray.mp4")
 run(["ffmpeg","-hide_banner","-loglevel","error","-y","-f","concat","-safe","0","-i",str(out/"list.txt"),"-c","copy","-movflags","+faststart",target])
 run(["ffprobe","-v","error","-show_format","-show_streams",target])
+
+if mode=="short":
+    # Fit the complete landscape frame within a vertical canvas; avoid cropping technical labels.
+    run(["ffmpeg","-hide_banner","-loglevel","error","-y","-i",target,"-vf","scale=1080:608,pad=1080:1920:0:656:color=0x05192d,setsar=1","-c:v","libx264","-preset","fast","-crf","20","-c:a","copy","-movflags","+faststart",str(out/"marmaray-shorts.mp4")])
+title=LONG_TITLE if mode=="long" else SHORT_TITLE
+credits="Gerçek çekimler (kısaltıldı, yeniden kadrajlandı ve sesleri kaldırıldı):\nErikaGuetti, Bosforo Istambul, Wikimedia Commons, CC0: https://commons.wikimedia.org/wiki/File:Bosforo_Istambul.webm — https://creativecommons.org/publicdomain/zero/1.0/\nKayra, Marmaray tüneli, Wikimedia Commons, CC BY 4.0: https://commons.wikimedia.org/wiki/File:Marmaray_t%C3%BCneli.webm — https://creativecommons.org/licenses/by/4.0/\nTeknik çizimler ve bazı görseller temsilidir."
+(out/"description.txt").write_text(title+"\n\nMarmaray'ın su altındaki geçişinde batırma tüp yöntemi, su basıncı ve sızdırmazlık ilkelerini keşfedin.\nKeşif Mekaniği kanalına abone olun.\n\nKaynaklar:\n"+"\n".join(SOURCES)+"\n\n"+credits+"\n\n#Marmaray #Mühendislik #KeşifMekaniği\n\n"+SPONSOR,encoding="utf-8")
