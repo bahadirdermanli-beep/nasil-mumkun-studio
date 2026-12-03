@@ -1,6 +1,9 @@
 name: EMA Türkçe ses testi
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/ema-test.yml'
 permissions:
   contents: read
 jobs:
