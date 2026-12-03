@@ -13,7 +13,7 @@ scenes=[
 ("BATIRMA TÜP YÖNTEMİ","Tünelin deniz altındaki bölümü, önceden üretilen büyük beton elemanlardan oluşuyor. Bu elemanlar yüzdürülerek yerlerine taşınıyor ve hazırlanan deniz tabanına kontrollü biçimde indiriliyor."),
 ("SU GEÇİRMEZ BAĞLANTILAR","Her tünel elemanı komşu parçaya özel sızdırmazlık contalarıyla bağlanıyor. Su basıncı, uygun tasarlanmış bağlantının sıkışmasına yardımcı oluyor. Beton yapı ve ek sızdırmazlık önlemleri birlikte çalışıyor."),
 ("BASINÇ VE DAYANIM","Derinlik arttıkça su basıncı da artıyor. Tünelin duvarları bu yükleri taşıyacak şekilde tasarlanıyor. Tünel boyunca yapısal dayanım, bağlantılar ve drenaj sistemleri birlikte değerlendiriliyor."),
-("MÜHENDİSLİĞİN GÜCÜ","Marmaray'ın deniz altındaki yolculuğunu mümkün kılan şey tek bir malzeme değil. Hesaplamalar, sızdırmaz bağlantılar ve dikkatli inşaat tekniklerinin bir araya gelmesi. Nasıl mümkün? Bir sonraki keşifte görüşmek üzere.")
+("MÜHENDİSLİĞİN GÜCÜ","Marmaray'ın deniz altındaki yolculuğunu mümkün kılan şey tek bir malzeme değil. Hesaplamalar, sızdırmaz bağlantılar ve dikkatli inşaat tekniklerinin bir araya gelmesi. Keşif Mekaniği. Bir sonraki keşifte görüşmek üzere.")
 ]
 tts=EMA()
 def run(args): subprocess.run(args,check=True)
@@ -26,7 +26,8 @@ def draw_scene(i,t,duration):
         y=220+k*42; pts=[(x,y+int(5*math.sin(x/110+t*1.3+k))) for x in range(0,W+20,20)]
         d.line(pts,fill=(20,82,108),width=2)
     d.polygon([(0,720),(400,760),(960,795),(1500,750),(1920,690),(1920,900),(0,900)],fill=(43,53,57))
-    d.text((92,55),"NASIL MÜMKÜN?   /   MÜHENDİSLİK",font=font(30,True),fill=(85,216,216))
+    emblem(d,48,69,28,t)
+    d.text((92,55),"KEŞİF MEKANİĞİ   /   MÜHENDİSLİK",font=font(30,True),fill=(85,216,216))
     d.text((92,106),scenes[i][0],font=font(54,True),fill="white")
     d.rounded_rectangle((1600,65,1825,126),radius=24,fill=(20,48,65))
     d.text((1712,95),f"BÖLÜM {i+1:02d} / 05",font=font(24,True),anchor="mm",fill=(145,220,224))
@@ -67,7 +68,7 @@ def draw_scene(i,t,duration):
         d.text((1460,420),"Tüp elemanı",font=font(25,True),fill=(255,216,118))
     if i==4 and p>.68:
         d.rounded_rectangle((380,345,1540,515),radius=30,fill=(9,30,48),outline=(85,216,216),width=3)
-        d.text((960,401),"NASIL MÜMKÜN?",font=font(62,True),anchor="mm",fill="white")
+        d.text((960,401),"KEŞİF MEKANİĞİ",font=font(62,True),anchor="mm",fill="white")
         d.text((960,472),"Merak et. Keşfet. Anla.",font=font(32),anchor="mm",fill=(85,216,216))
     d.text((95,830),"Şematik gösterim • Ölçekli değildir",font=font(25),fill=(160,185,195))
     d.rectangle((0,895,W,H),fill=(7,19,33))
@@ -84,16 +85,49 @@ def draw_scene(i,t,duration):
     fade=min(1,t/.35,max(0,(duration-t)/.35))
     if fade<1: im=Image.blend(Image.new('RGB',(W,H),(7,19,33)),im,fade)
     return im
+def emblem(d,x,y,r,t):
+    cyan=(82,216,212)
+    d.ellipse((x-r,y-r,x+r,y+r),outline=cyan,width=max(2,int(r*.045)))
+    for k in range(12):
+        a=k*math.pi/6+t*.5
+        pts=[(x+math.cos(a+b)*r*q,y+math.sin(a+b)*r*q) for b,q in [(-.12,.78),(-.12,.96),(.12,.96),(.12,.78)]]
+        d.polygon(pts,fill=(225,240,245))
+    rr=r*.72
+    d.ellipse((x-rr,y-rr,x+rr,y+rr),outline=cyan,width=max(2,int(r*.03)))
+    a=-math.pi/4
+    pts=[(x+math.cos(a+b)*r*q,y+math.sin(a+b)*r*q) for b,q in [(0,.64),(math.pi/2,.15),(math.pi,.64),(-math.pi/2,.15)]]
+    d.polygon(pts,fill=(236,248,251))
+    d.ellipse((x-r*.07,y-r*.07,x+r*.07,y+r*.07),fill=cyan)
+def make_intro():
+    cmd=["ffmpeg","-hide_banner","-loglevel","error","-y","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r",str(FPS),"-i","-","-f","lavfi","-i","anullsrc=r=48000:cl=mono","-t","3","-c:v","libx264","-preset","ultrafast","-crf","22","-pix_fmt","yuv420p","-c:a","aac","-ar","48000","-ac","1","output/intro.mp4"]
+    proc=subprocess.Popen(cmd,stdin=subprocess.PIPE)
+    for n in range(90):
+        t=n/FPS
+        im=Image.new("RGB",(W,H),(8,24,42)); d=ImageDraw.Draw(im)
+        for k in range(65):
+            x=(k*137)%W;y=(k*211)%H
+            rr=2+k%3
+            d.ellipse((x-rr,y-rr,x+rr,y+rr),fill=(25,72,92))
+        emblem(d,960,370,int(145+12*math.sin(t)),t)
+        d.text((960,620),"KEŞİF MEKANİĞİ",font=font(88,True),anchor="mm",fill="white")
+        d.text((960,730),"MERAK ET. KEŞFET. ANLA.",font=font(38,True),anchor="mm",fill=(82,216,212))
+        fade=min(1,t/.4,(3-t)/.35)
+        im=Image.blend(Image.new("RGB",(W,H),(8,24,42)),im,max(0,fade))
+        proc.stdin.write(im.tobytes())
+    proc.stdin.close()
+    if proc.wait(): raise RuntimeError("intro render failed")
+make_intro()
 for i,(_,script) in enumerate(scenes):
     wav=f"output/s{i}.wav";tts.say(script,speed=0.95,seed=0,path=wav)
     with wave.open(wav) as f: dur=f.getnframes()/f.getframerate()
     frames=math.ceil(dur*FPS)
-    cmd=["ffmpeg","-hide_banner","-loglevel","error","-y","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r",str(FPS),"-i","-","-i",wav,"-c:v","libx264","-preset","ultrafast","-crf","22","-pix_fmt","yuv420p","-c:a","aac","-ar","48000","-shortest",f"output/s{i}.mp4"]
+    cmd=["ffmpeg","-hide_banner","-loglevel","error","-y","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r",str(FPS),"-i","-","-i",wav,"-c:v","libx264","-preset","ultrafast","-crf","22","-pix_fmt","yuv420p","-c:a","aac","-ar","48000","-ac","1","-shortest",f"output/s{i}.mp4"]
     proc=subprocess.Popen(cmd,stdin=subprocess.PIPE)
     for frame in range(frames): proc.stdin.write(draw_scene(i,frame/FPS,dur).tobytes())
     proc.stdin.close()
     if proc.wait(): raise RuntimeError("ffmpeg failed")
 with open("output/list.txt","w") as f:
+    f.write("file 'intro.mp4'\n")
     for i in range(len(scenes)): f.write(f"file 's{i}.mp4'\n")
 run(["ffmpeg","-hide_banner","-loglevel","error","-y","-f","concat","-safe","0","-i","output/list.txt","-c","copy","-movflags","+faststart","output/marmaray-pilot-v2.mp4"])
 # Original procedural ambient bed; no external music assets.
