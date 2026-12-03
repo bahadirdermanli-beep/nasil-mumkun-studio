@@ -1,4 +1,4 @@
-name: Kesif Mekanigi - Marmaray V10
+name: Kesif Mekanigi - Marmaray - Episode 01
 on:
   workflow_dispatch:
   push:
@@ -6,12 +6,13 @@ on:
       - kesif-v7-assets.zip
       - studio/pilot_v7.py
       - studio/render-trigger.txt
+      - studio/marmaray_episode.py
 permissions:
   contents: read
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - name: Validate source assets
@@ -23,10 +24,15 @@ jobs:
       - run: |
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
           python -m pip install ema-lightning pillow
-      - run: python studio/pilot_v7.py
+      - run: EPISODE_MODE=long python studio/pilot_v7.py
+      - run: EPISODE_MODE=short python studio/pilot_v7.py
       - uses: actions/upload-artifact@v4
         with:
-          name: marmaray-pilot-v10
-          path: output-v7/marmaray-pilot-v10.mp4
+          name: marmaray-episode-01
+          path: |
+            output-long/marmaray.mp4
+            output-long/description.txt
+            output-short/marmaray-shorts.mp4
+            output-short/description.txt
           if-no-files-found: error
           retention-days: 7
