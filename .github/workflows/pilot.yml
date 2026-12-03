@@ -1,4 +1,4 @@
-name: Marmaray pilot v2
+name: Kesif Mekanigi - Marmaray V6
 on:
   workflow_dispatch:
   push:
@@ -23,7 +23,7 @@ jobs:
       - run: python studio/pilot.py
       - uses: actions/upload-artifact@v4
         with:
-          name: marmaray-pilot-v2
-          path: output/marmaray-pilot-v2.mp4
+          name: marmaray-pilot-v6
+          path: output/marmaray-pilot-v6.mp4
           if-no-files-found: error
           retention-days: 7
