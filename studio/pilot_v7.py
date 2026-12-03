@@ -45,15 +45,15 @@ for i,(name,script) in enumerate(scenes):
     cmd=["ffmpeg","-hide_banner","-loglevel","error","-y","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r",str(FPS),"-i","-","-i",str(wav),"-c:v","libx264","-preset","veryfast","-crf","21","-pix_fmt","yuv420p","-c:a","aac","-ar","48000","-ac","1","-shortest",str(out/f"s{i}.mp4")]
     proc=subprocess.Popen(cmd,stdin=subprocess.PIPE)
     for frame in range(count):
-        t=frame/FPS;p=t/dur
-        # Small camera movement preserves text at the edges.
-        z=1+.016*(.5-.5*math.cos(math.pi*p))
-        cw,ch=int(W/z),int(H/z);x=(W-cw)//2;y=(H-ch)//2
-        im=original.crop((x,y,x+cw,y+ch)).resize((W,H),Image.Resampling.BICUBIC)
-        d=ImageDraw.Draw(im)
-        for k in range(20):
-            x=int((k*173+12*math.sin(t*.6+k))%W);y=int((k*251-t*(6+k%4))%H)
-            if 220<y<850: d.ellipse((x,y,x+2,y+2),fill=(62,186,208))
+        t=frame/FPS
+        p=frame/max(1,count-1)
+        # Continuous subpixel camera transform; no integer crop or flickering particles.
+        ease=p*p*(3-2*p)
+        z=1+(.045 if i in (0,2,3,5) else 0)*ease
+        inv=1/z
+        im=original.transform((W,H),Image.Transform.AFFINE,
+            (inv,0,(W-W*inv)/2,0,inv,(H-H*inv)/2),
+            resample=Image.Resampling.BICUBIC)
         im.paste(logo,(W-136,126),logo)
         d=ImageDraw.Draw(im)
         d.rounded_rectangle((35,1008,880,1060),radius=12,fill=(5,22,40))
@@ -67,6 +67,6 @@ for i,(name,script) in enumerate(scenes):
     proc.stdin.close()
     if proc.wait(): raise RuntimeError("render failed")
 (out/"list.txt").write_text("".join(f"file 's{i}.mp4'\n" for i in range(len(scenes))))
-target=str(out/"marmaray-pilot-v7.mp4")
+target=str(out/"marmaray-pilot-v8.mp4")
 run(["ffmpeg","-hide_banner","-loglevel","error","-y","-f","concat","-safe","0","-i",str(out/"list.txt"),"-c","copy","-movflags","+faststart",target])
 run(["ffprobe","-v","error","-show_format","-show_streams",target])
