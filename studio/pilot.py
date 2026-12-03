@@ -118,14 +118,14 @@ def make_intro():
     if proc.wait(): raise RuntimeError("intro render failed")
 make_intro()
 CTA_START="Yeni keşifleri kaçırmamak için kanalımıza abone olmayı unutmayın."
-CTA_END="Videomuzu beğendiyseniz beğeni bırakmayı, kanalımıza abone olmayı ve bildirimleri açmayı unutmayın. Bir sonraki videoda neyi keşfedelim? Yorumlarda bize yazın. Videoyu meraklı arkadaşlarınızla paylaşabilirsiniz. Bir sonraki keşifte görüşmek üzere!"
+CTA_END="Videomuzu beğendiyseniz beğeni bırakmayı, kanalımıza abone olmayı ve bildirimleri açmayı unutmayın. Bir sonraki videoda neyi keşfedelim? Yorumlarda bize yazın. Hype özelliği videoda kullanılabiliyorsa Hype vererek de bize destek olabilirsiniz. Videoyu meraklı arkadaşlarınızla paylaşabilirsiniz. Bir sonraki keşifte görüşmek üzere!"
 def make_cta(name,script,ending=False):
     wav=f"output/{name}.wav"
     tts.say(script,speed=0.95,seed=0,path=wav)
     with wave.open(wav) as f: dur=f.getnframes()/f.getframerate()
     cmd=["ffmpeg","-hide_banner","-loglevel","error","-y","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r",str(FPS),"-i","-","-i",wav,"-c:v","libx264","-preset","ultrafast","-crf","22","-pix_fmt","yuv420p","-c:a","aac","-ar","48000","-ac","1","-shortest",f"output/{name}.mp4"]
     proc=subprocess.Popen(cmd,stdin=subprocess.PIPE)
-    items=["BEĞEN","ABONE OL","BİLDİRİMLERİ AÇ","YORUM YAZ","PAYLAŞ"] if ending else ["ABONE OL"]
+    items=["BEĞEN","ABONE OL","BİLDİRİMLERİ AÇ","YORUM YAZ","HYPE","PAYLAŞ"] if ending else ["ABONE OL"]
     for n in range(math.ceil(dur*FPS)):
         t=n/FPS
         im=Image.new("RGB",(W,H),(8,24,42));d=ImageDraw.Draw(im)
@@ -137,12 +137,12 @@ def make_cta(name,script,ending=False):
         d.text((960,500),"Merak et. Keşfet. Anla.",font=font(38),anchor="mm",fill=(82,216,212))
         active=min(len(items)-1,int(t/dur*len(items)))
         for j,label in enumerate(items):
-            width=320 if ending else 480
+            width=278 if ending else 480
             gap=18
             x=int((W-(len(items)*width+(len(items)-1)*gap))/2+j*(width+gap))
             selected=j==active
             d.rounded_rectangle((x,615,x+width,710),radius=24,fill=(190,39,53) if selected and label=="ABONE OL" else ((27,113,122) if selected else (23,48,65)),outline=(82,216,212) if selected else (57,100,119),width=3)
-            d.text((x+width/2,662),label,font=font(26 if ending else 40,True),anchor="mm",fill="white")
+            d.text((x+width/2,662),label,font=font(23 if ending else 40,True),anchor="mm",fill="white")
         d.text((960,830),"Bir sonraki keşifte görüşmek üzere!" if ending else "Yeni keşifleri kaçırma!",font=font(40),anchor="mm",fill=(210,232,237))
         if ending:
             d.text((960,915),"Bir sonraki videonun konusunu yorumlarda öner.",font=font(30),anchor="mm",fill=(145,220,224))
