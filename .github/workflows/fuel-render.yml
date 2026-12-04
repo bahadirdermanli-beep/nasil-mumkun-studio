@@ -1,0 +1,62 @@
+name: Fuel jettison documentary preview
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/fuel-render.yml'
+permissions:
+  contents: read
+concurrency:
+  group: fuel-render
+  cancel-in-progress: false
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Prepare aviation images and existing channel logo
+        run: |
+          python - <<'PY'
+          import zipfile
+          from pathlib import Path, PurePosixPath
+          p=Path("fuel-assets")
+          p.mkdir(exist_ok=True)
+          expected={"opening.jpg","weight.jpg","system.jpg","cockpit.jpg","dispersion.jpg","landing.jpg"}
+          with zipfile.ZipFile("fuel-assets.zip") as z:
+              assert z.testzip() is None
+              for name in expected:
+                  matches=[n for n in z.namelist() if PurePosixPath(n).name==name and not n.startswith("__MACOSX/")]
+                  assert len(matches)==1, (name,matches)
+                  (p/name).write_bytes(z.read(matches[0]))
+          with zipfile.ZipFile("kesif-v7-assets.zip") as z:
+              (p/"logo.png").write_bytes(z.read("logo.png"))
+          PY
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install ema-lightning==1.1.2 pillow
+      - name: Render Turkish narrated preview
+        run: python studio/render_fuel.py
+      - name: Check video and audio streams
+        run: |
+          ffprobe -v error -show_streams -show_format -of json output-fuel/fuel-jettison.mp4 > output-fuel/probe.json
+          python - <<'PY'
+          import json
+          p=json.load(open("output-fuel/probe.json"))
+          v=next(s for s in p["streams"] if s["codec_type"]=="video")
+          assert (v["width"],v["height"])==(1920,1080)
+          assert any(s["codec_type"]=="audio" for s in p["streams"])
+          assert float(p["format"]["duration"])>60
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fuel-jettison-preview
+          path: |
+            output-fuel/fuel-jettison.mp4
+            output-fuel/description.txt
+            output-fuel/probe.json
+          if-no-files-found: error
