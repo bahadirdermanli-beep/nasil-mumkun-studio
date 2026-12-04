@@ -2,6 +2,7 @@ import os, json, pathlib
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
+from googleapiclient.errors import HttpError
 
 def main():
     creds=Credentials.from_authorized_user_info(json.loads(os.environ["YOUTUBE_TOKEN_JSON"]))
@@ -36,5 +37,9 @@ def main():
     print("Uploaded: https://www.youtube.com/watch?v="+result["id"])
     print("Returned privacy:",result.get("status",{}).get("privacyStatus","unknown"))
     if (root/"thumbnail.jpg").exists() and os.environ.get("VIDEO_FILE")=="fuel-jettison.mp4":
-        youtube.thumbnails().set(videoId=result["id"],media_body=MediaFileUpload(str(root/"thumbnail.jpg"),mimetype="image/jpeg")).execute()
+        try:
+            youtube.thumbnails().set(videoId=result["id"],media_body=MediaFileUpload(str(root/"thumbnail.jpg"),mimetype="image/jpeg")).execute()
+        except HttpError as exc:
+            if exc.resp.status != 403: raise
+            print("WARNING: custom thumbnail permission unavailable; video already uploaded.")
 if __name__=="__main__": main()
