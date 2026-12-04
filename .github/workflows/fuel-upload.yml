@@ -1,0 +1,52 @@
+name: Upload fuel jettison V2
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/fuel-upload.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: fuel-jettison-upload
+  cancel-in-progress: false
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: fuel-jettison-v2
+          run-id: 47292799693
+          github-token: ${{ github.token }}
+          path: episode
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install google-api-python-client google-auth
+      - name: Validate long video metadata and credits
+        run: |
+          python - <<'PY'
+          import pathlib,json
+          p=pathlib.Path("episode")
+          meta=json.loads((p/"probe.json").read_text())
+          assert float(meta["format"]["duration"])>180
+          assert any(s["codec_type"]=="audio" for s in meta["streams"])
+          d=p/"description.txt"
+          text=d.read_text(encoding="utf-8")
+          assert "Bobmil42" in text and "creativecommons.org/licenses/by/3.0/" in text and "creativecommons.org/publicdomain/zero/1.0/" in text
+          assert text.strip().endswith("https://www.kartvizitmarketim.com/")
+          d.write_text(text.replace("Görseller yapay zekâ ile hazırlanmış temsili sahnelerdir.","Bazı sahneler yapay zekâ ile hazırlanmış temsili görsellerdir; gerçek görüntüler aşağıda kaynaklandırılmıştır.").replace("\\nVideo:", "\nVideo:"),encoding="utf-8")
+          PY
+      - name: Upload requested long documentary
+        env:
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+          YOUTUBE_PRIVACY: public
+          VIDEO_ROOT: episode
+          VIDEO_FILE: fuel-jettison.mp4
+          VIDEO_TITLE: "Uçaklar Neden Havada Yakıt Boşaltır? | Keşif Mekaniği"
+          VIDEO_TOPIC: Havacılık
+          PAID_PROMOTION: 'true'
+        run: python studio/upload_youtube.py
