@@ -54,9 +54,11 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: fuel-jettison-preview
+          name: fuel-jettison-v2
           path: |
             output-fuel/fuel-jettison.mp4
             output-fuel/description.txt
             output-fuel/probe.json
+            output-fuel/fuel-shorts-preview.mp4
+            output-fuel/thumbnail.jpg
           if-no-files-found: error
