@@ -1,0 +1,24 @@
+name: Earthquake original channel logo
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/earthquake-logo.yml'
+jobs:
+  logo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          import zipfile
+          from pathlib import Path
+          with zipfile.ZipFile("kesif-v7-assets.zip") as z:
+              Path("logo.png").write_bytes(z.read("logo.png"))
+          assert Path("logo.png").read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: original-kesif-logo
+          path: logo.png
+          if-no-files-found: error
