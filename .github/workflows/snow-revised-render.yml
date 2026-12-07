@@ -1,7 +1,7 @@
 name: Snow revised visual render
 on:
   workflow_run:
-    workflows: ["Snow visual sourcing"]
+    workflows: ["Snow visual fill"]
     types: [completed]
   workflow_dispatch:
 jobs:
@@ -16,8 +16,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: snow-licensed-visuals-review
-          run-id: 47809982870
+          name: snow-filled-visuals-review
+          run-id: 47810578709
           github-token: ${{ github.token }}
           path: visuals
       - uses: actions/download-artifact@v4
