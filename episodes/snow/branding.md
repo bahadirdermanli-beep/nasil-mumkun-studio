@@ -1,0 +1,2 @@
+# Branding
+Extract logo.png from repository archive kesif-v7-assets.zip using the existing method in .github/workflows/earthquake-logo.yml (commit d881d7867e28ef13b6ff5cef005a8227e5e93fce). Use this exact original logo in both videos and thumbnail. Do not use generated replacement logos. Verify PNG and visual placement before rendering. Existing generated thumbnail requires logo replacement.
