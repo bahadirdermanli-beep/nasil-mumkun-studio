@@ -1,0 +1,59 @@
+name: Snow visual sourcing
+on:
+  push:
+    paths:
+      - '.github/workflows/snow-visual-sourcing.yml'
+  workflow_dispatch:
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install requests pillow
+      - run: |
+          python - <<'PY'
+          import requests,json,hashlib,time,io
+          from pathlib import Path
+          from PIL import Image
+          plan=json.loads(Path('episodes/snow/visual-revision.json').read_text())
+          out=Path('snow-visuals');out.mkdir(exist_ok=True)
+          session=requests.Session()
+          session.headers['User-Agent']='KesifMekanigiVisualResearch/1.0 (https://github.com/bahadirdermanli-beep/nasil-mumkun-studio)'
+          seen=set();manifest=[]
+          for kind in ('long','short'):
+              for i,query in enumerate(plan[kind]):
+                  try:
+                      response=session.get('https://commons.wikimedia.org/w/api.php',params={'action':'query','generator':'search','gsrsearch':query+' filetype:bitmap','gsrnamespace':6,'gsrlimit':20,'prop':'imageinfo','iiprop':'url|extmetadata|size','iiurlwidth':1920,'format':'json'},timeout=40)
+                      response.raise_for_status()
+                      pages=response.json().get('query',{}).get('pages',{})
+                      for page in sorted(pages.values(),key=lambda p:p.get('index',999)):
+                          info=page['imageinfo'][0];m=info.get('extmetadata',{})
+                          license=m.get('LicenseShortName',{}).get('value','')
+                          if license not in ('CC0','CC0 1.0','Public domain','CC BY 4.0','CC BY 3.0','CC BY 2.0'):continue
+                          if info.get('width',0)<1000 or page['title'] in seen:continue
+                          url=info.get('thumburl',info['url'])
+                          try:
+                              rr=session.get(url,timeout=40);rr.raise_for_status()
+                              im=Image.open(io.BytesIO(rr.content)).convert('RGB')
+                              if min(im.size)<500:continue
+                              path=out/f'{kind}-{i:02d}.jpg';im.save(path,quality=92)
+                              seen.add(page['title'])
+                              manifest.append({'scene':query,'file':path.name,'source':info.get('descriptionurl'),'license':license,'license_url':m.get('LicenseUrl',{}).get('value'),'artist':m.get('Artist',{}).get('value'),'changes':'crop and resize for video'})
+                              break
+                          except Exception:continue
+                      time.sleep(1)
+                  except Exception as e:print(query,str(e))
+          (out/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2))
+          print('long',sum(x['file'].startswith('long') for x in manifest),'short',sum(x['file'].startswith('short') for x in manifest))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: snow-licensed-visuals-review
+          path: snow-visuals/
+      - run: |
+          python - <<'PY'
+          import json
+          m=json.load(open('snow-visuals/manifest.json'))
+          assert sum(x['file'].startswith('long') for x in m)>=40
+          assert sum(x['file'].startswith('short') for x in m)>=8
+          PY
