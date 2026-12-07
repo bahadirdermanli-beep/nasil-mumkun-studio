@@ -45,6 +45,10 @@ jobs:
                   desc='\n'.join(lines)
               if len(desc.encode('utf-8'))>4900:
                   desc='\n'.join(lines[:6])+ '\nhttps://github.com/bahadirdermanli-beep/nasil-mumkun-studio/blob/main/episodes/snow/visual-credits.md'
+              footer='🎬 Video Sponsoru: Kartvizit Marketim\nProfesyonel kartvizit tasarımları ve premium baskı çözümleri için: https://www.kartvizitmarketim.com/'
+              desc=desc.replace(footer,'').strip()+'\n\n'+footer
+              if len(desc.encode('utf-8'))>5000:
+                  desc='Kar yağışının bilimi. Okul tatili için resmi valilik duyurularını takip edin. Görseller temsilidir.\nGörsel kaynakları: https://github.com/bahadirdermanli-beep/nasil-mumkun-studio/blob/main/episodes/snow/visual-credits.md\n\n'+footer
               Path(f'videos/{kind}-description.txt').write_text(desc)
           PY
           python - <<'PY'
