@@ -1,0 +1,91 @@
+name: Snow final video render
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/snow-final-render.yml'
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: snow-long-final-audio
+          run-id: 47801214396
+          github-token: ${{ github.token }}
+          path: audio-long
+      - uses: actions/download-artifact@v4
+        with:
+          name: snow-short-final-audio
+          run-id: 47800473773
+          github-token: ${{ github.token }}
+          path: audio-short
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+          pip install pillow
+      - run: |
+          mkdir -p output
+          python - <<'PY'
+          from PIL import Image,ImageDraw,ImageFont
+          from pathlib import Path
+          import subprocess as s, math, random, json
+          def run(a): s.run(a,check=True)
+          def duration(p): return float(s.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',str(p)]))
+          topics=['Kar nasıl oluşur?','Okul tatili ve ulaşım','Bulutlarda buz kristalleri','Altıgen kristal yapısı','Atmosferin sıcaklık katmanları','Karadeniz etkisi','Karın yerde birikmesi','Gizli buzlanma','Kar temizleme ve tuz','Meteorolojik gözlem','Kar örtüsü ve su kaynakları','Güvenli ulaşım','Keşif Mekaniği']
+          def scene(w,h,i,title,logo):
+              im=Image.new('RGB',(w,h));d=ImageDraw.Draw(im)
+              for y in range(h):
+                  t=y/h;d.line((0,y,w,y),fill=(int(9+22*t),int(27+55*t),int(48+75*t)))
+              rng=random.Random(i)
+              for _ in range(150):
+                  x=rng.randrange(w);y=rng.randrange(h);r=rng.randrange(1,5);d.ellipse((x-r,y-r,x+r,y+r),fill=(150,195,220))
+              cx,cy=w//2,int(h*.49);r=int(min(w,h)*.26)
+              if i in (0,2,3,10,12):
+                  for k in range(6):
+                      a=k*math.pi/3
+                      def pt(q,b):return (cx+q*math.cos(b),cy+q*math.sin(b))
+                      d.line((pt(0,a),pt(r,a)),fill='#d6f5ff',width=8)
+                      for q in (.45,.7):
+                          x,y=pt(r*q,a)
+                          for b in (-.8,.8):d.line((x,y,x+r*.23*math.cos(a+b),y+r*.23*math.sin(a+b)),fill='#9ddfff',width=5)
+              else:
+                  for j in range(4):
+                      y=cy-r+j*r*.55
+                      d.rounded_rectangle((cx-r,y,cx+r,y+r*.35),radius=18,outline='#91d8f8',width=4,fill=(22,65+j*12,100+j*15))
+                  for j in range(3):
+                      x=cx-r*.6+j*r*.6
+                      d.line((x,cy-r*1.2,x,cy+r*1.2),fill='#e0f6ff',width=5)
+                      d.polygon([(x,cy+r*1.2),(x-14,cy+r),(x+14,cy+r)],fill='#e0f6ff')
+              font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',int(w*.045 if w>h else w*.055))
+              d.text((cx,int(h*.17)),title,font=font,anchor='mm',fill='white')
+              d.text((cx,int(h*.83)),'BİLİM • DOĞA • MÜHENDİSLİK',font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',int(min(w,h)*.026)),anchor='mm',fill='#a8d8ed')
+              lg=Image.open(logo).convert('RGBA');lg.thumbnail((int(w*.15),int(h*.09)));im.paste(lg,(int(w*.04),int(h*.04)),lg)
+              p=Path(f'scene-{w}-{i}.png');im.save(p);return p
+          def render(audio,logo,w,h,name):
+              clips=[]
+              for i,p in enumerate(audio):
+                  dur=duration(p);img=scene(w,h,i,topics[i%len(topics)],logo)
+                  out=Path(f'clip-{name}-{i}.mp4')
+                  vf=f"scale={w*2}:{h*2},zoompan=z='1+0.035*on/{max(1,int(dur*30))}':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=1:s={w}x{h}:fps=30,format=yuv420p"
+                  run(['ffmpeg','-v','error','-y','-loop','1','-framerate','30','-i',str(img),'-i',str(p),'-vf',vf,'-c:v','libx264','-preset','ultrafast','-crf','23','-c:a','aac','-ar','48000','-ac','2','-t',str(dur),str(out)])
+                  clips.append(out)
+              listing=Path(f'{name}.txt');listing.write_text(''.join("file '"+str(p)+"'\n" for p in clips))
+              run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',str(listing),'-c','copy','-movflags','+faststart',f'output/{name}.mp4'])
+          render(sorted(Path('audio-long').glob('chapter-*.wav')),Path('audio-long/logo.png'),1920,1080,'kar-belgesel')
+          render([Path('audio-short/narration.wav')],Path('audio-short/logo.png'),1080,1920,'kar-shorts')
+          report={}
+          for p in Path('output').glob('*.mp4'):
+              report[p.name]=json.loads(s.check_output(['ffprobe','-v','error','-show_streams','-show_format','-of','json',str(p)]))
+          Path('output/report.json').write_text(json.dumps(report))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: snow-two-video-review
+          path: output/
+          if-no-files-found: error
