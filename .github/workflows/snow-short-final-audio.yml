@@ -1,0 +1,38 @@
+name: Snow Shorts final narration
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/snow-short-final-audio.yml'
+      - 'studio/snow_short_final.txt'
+jobs:
+  audio:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install ema-lightning==1.1.2
+      - run: |
+          python - <<'PY'
+          from ema_lightning import EMA
+          from pathlib import Path
+          import wave,json,zipfile
+          out=Path("snow-short-final");out.mkdir(exist_ok=True)
+          script=Path("studio/snow_short_final.txt").read_text()
+          EMA().say(script,speed=.95,seed=0,path=str(out/"narration.wav"))
+          with zipfile.ZipFile("kesif-v7-assets.zip") as z:
+              (out/"logo.png").write_bytes(z.read("logo.png"))
+          with wave.open(str(out/"narration.wav")) as f:
+              d=f.getnframes()/f.getframerate()
+          assert d>0
+          (out/"report.json").write_text(json.dumps({"seconds":d,"words":len(script.split()),"target_met":50<=d<=60}))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: snow-short-final-audio
+          path: snow-short-final/
+          if-no-files-found: error
