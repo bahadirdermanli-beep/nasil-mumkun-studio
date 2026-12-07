@@ -1,0 +1,30 @@
+name: Hide defective snow uploads
+on:
+  push:
+    paths:
+      - '.github/workflows/snow-hide-defective.yml'
+  workflow_dispatch:
+jobs:
+  hide:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install google-api-python-client google-auth
+      - env:
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+        run: |
+          python - <<'PY'
+          import os,json
+          from google.oauth2.credentials import Credentials
+          from googleapiclient.discovery import build
+          y=build('youtube','v3',credentials=Credentials.from_authorized_user_info(json.loads(os.environ['YOUTUBE_TOKEN_JSON'])),cache_discovery=False)
+          ids=['REN4Lf30WN0','xl9CFUBpoGc']
+          items=y.videos().list(part='snippet,status',id=','.join(ids)).execute()['items']
+          assert len(items)==2 and all(v['snippet']['channelId']=='UChAIL8nxiUg3VlXapF8m4CQ' for v in items)
+          for v in items:
+              result=y.videos().update(part='status',body={'id':v['id'],'status':{'privacyStatus':'private','selfDeclaredMadeForKids':False}}).execute()
+              assert result['status']['privacyStatus']=='private'
+              print(v['id'], 'private')
+          PY
