@@ -35,13 +35,13 @@ jobs:
               assert len(entries)>=(40 if kind=='long' else 8)
               lines=['Kar yağışının bilimi. Okul tatili için yalnızca resmi valilik duyurularını esas alın. Görseller arşiv ve temsili görüntülerdir; güncel hava durumunu göstermez.','', '🎬 Video Sponsoru: Kartvizit Marketim','Profesyonel kartvizit tasarımları ve premium baskı çözümleri için: https://www.kartvizitmarketim.com/','','Görsel kaynakları (kırpma ve ölçekleme uygulanmıştır):']
               for e in entries:
-                  artist=html.unescape(re.sub('<[^>]+>','',e.get('artist',''))).strip()
+                  artist=html.unescape(re.sub('<[^>]+>','',(e.get('artist') or ''))).strip()
                   lines.append(f"{artist} | {e['license']} | {e['source']}")
               desc='\n'.join(lines)
               if len(desc.encode('utf-8'))>4900:
                   # Full credits must remain available in the description; use short Commons page URLs.
                   from urllib.parse import unquote
-                  lines=lines[:7]+[f"{html.unescape(re.sub('<[^>]+>','',e.get('artist',''))).strip()} | {e['license']} | {unquote(e['source']).replace('https://commons.wikimedia.org/wiki/','commons.wikimedia.org/wiki/')}" for e in entries]
+                  lines=lines[:7]+[f"{html.unescape(re.sub('<[^>]+>','',(e.get('artist') or ''))).strip()} | {e['license']} | {unquote(e['source']).replace('https://commons.wikimedia.org/wiki/','commons.wikimedia.org/wiki/')}" for e in entries]
                   desc='\n'.join(lines)
               assert len(desc.encode('utf-8'))<=5000, 'Attribution exceeds description limit'
               Path(f'videos/{kind}-description.txt').write_text(desc)
