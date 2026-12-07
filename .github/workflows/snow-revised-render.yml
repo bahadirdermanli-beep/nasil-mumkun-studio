@@ -1,0 +1,85 @@
+name: Snow revised visual render
+on:
+  workflow_run:
+    workflows: ["Snow visual sourcing"]
+    types: [completed]
+  workflow_dispatch:
+jobs:
+  render:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: snow-licensed-visuals-review
+          run-id: 47809982870
+          github-token: ${{ github.token }}
+          path: visuals
+      - uses: actions/download-artifact@v4
+        with:
+          name: snow-long-final-audio
+          run-id: 47801214396
+          github-token: ${{ github.token }}
+          path: audio-long
+      - uses: actions/download-artifact@v4
+        with:
+          name: snow-short-final-audio
+          run-id: 47800473773
+          github-token: ${{ github.token }}
+          path: audio-short
+      - run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install pillow
+          mkdir -p output work
+          python - <<'PY'
+          import json,subprocess as s,hashlib,math
+          from pathlib import Path
+          from PIL import Image,ImageOps,ImageDraw
+          def run(a):s.run(a,check=True)
+          def dur(p):return float(s.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',str(p)]))
+          manifest=json.loads(Path('visuals/manifest.json').read_text())
+          assert len({hashlib.sha256((Path('visuals')/x['file']).read_bytes()).hexdigest() for x in manifest})==len(manifest)
+          for kind,w,h,minimum in [('long',1920,1080,40),('short',1080,1920,8)]:
+              entries=sorted([x for x in manifest if x['file'].startswith(kind)],key=lambda x:x['file'])
+              assert len(entries)>=minimum
+              audio=sorted(Path('audio-long').glob('chapter-*.wav')) if kind=='long' else [Path('audio-short/narration.wav')]
+              assert audio
+              logo=Image.open('audio-'+kind+'/logo.png').convert('RGBA')
+              logo.thumbnail((int(w*.14),int(h*.09)))
+              sheet=Image.new('RGB',(1000,math.ceil(len(entries)/4)*165),'white')
+              draw=ImageDraw.Draw(sheet)
+              clips=[]
+              # Allocate scene groups to narration chapters in chronological order.
+              for j,a in enumerate(audio):
+                  start=round(j*len(entries)/len(audio));end=round((j+1)*len(entries)/len(audio))
+                  group=entries[start:end];assert group
+                  seconds=dur(a)/len(group)
+                  for k,e in enumerate(group):
+                      i=start+k
+                      im=Image.open(Path('visuals')/e['file']).convert('RGB')
+                      im=ImageOps.fit(im,(w,h),method=Image.Resampling.LANCZOS)
+                      im.paste(logo,(int(w*.035),int(h*.035)),logo)
+                      p=Path(f'work/{kind}-{i}.jpg');im.save(p,quality=94)
+                      thumb=ImageOps.contain(im,(240,135));x=(i%4)*250;y=(i//4)*165
+                      sheet.paste(thumb,(x,y));draw.text((x,y+138),str(i+1)+' '+e['scene'][:32],fill='black')
+                      clip=Path(f'work/{kind}-{i}.mp4')
+                      frames=max(1,round(seconds*30))
+                      vf=f"scale={w*2}:{h*2},zoompan=z='1+0.025*on/{frames}':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=1:s={w}x{h}:fps=30,format=yuv420p"
+                      run(['ffmpeg','-v','error','-y','-loop','1','-i',str(p),'-vf',vf,'-frames:v',str(frames),'-an','-c:v','libx264','-preset','veryfast','-crf','21',str(clip)])
+                      clips.append(clip)
+              sheet.save(f'output/{kind}-contact-sheet.jpg')
+              for label,paths in [('video',clips),('audio',audio)]:
+                  Path(f'work/{kind}-{label}.txt').write_text(''.join("file '"+str(p.resolve())+"'\n" for p in paths))
+              run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',f'work/{kind}-video.txt','-f','concat','-safe','0','-i',f'work/{kind}-audio.txt','-map','0:v','-map','1:a','-c:v','copy','-c:a','aac','-af','apad','-shortest','-movflags','+faststart',f'output/{kind}-revised.mp4'])
+              run(['ffmpeg','-v','error','-xerror','-i',f'output/{kind}-revised.mp4','-f','null','-'])
+          Path('output/attribution.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: snow-revised-videos-review
+          path: output/
