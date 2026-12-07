@@ -1,0 +1,50 @@
+name: Snow documentary EMA
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/snow-documentary-audio.yml'
+jobs:
+  audio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install ema-lightning==1.1.2
+      - run: |
+          python - <<'PY'
+          from ema_lightning import EMA
+          from pathlib import Path
+          import wave,json,zipfile
+          chapters=[
+          "Kış geldiğinde hepimiz aynı soruyu soruyoruz. Acaba bu yıl kar yağacak mı? Fakat kar yağışı yalnızca havanın soğumasıyla açıklanabilecek bir olay değil. Bulutların içindeki mikroskobik kristallerden denizlerin sıcaklığına kadar pek çok etken bu doğa olayını şekillendiriyor. Bugün Keşif Mekaniğinde karın oluşumunu inceliyoruz. Bilim belgesellerimizi beğenmeyi ve kanalımıza abone olmayı unutmayın.",
+          "Atmosferde yükselen nemli hava genleşir ve soğur. Uygun koşullarda su buharı küçük buz kristallerinin üzerinde birikir. Bulutlarda sıfır derecenin altında bile sıvı halde kalabilen su damlacıkları bulunabilir. Bu damlacıklar buz kristallerine çarparak donabilir. Kristaller büyüdükçe yerçekiminin etkisiyle aşağı doğru düşmeye başlar. Bazıları birbirine tutunarak büyük kar taneleri oluşturur.",
+          "Kar kristallerinin altıgen simetrisi su moleküllerinin buz içindeki düzeninden kaynaklanır. Sıcaklık ve nem koşulları kristalin hangi yönde büyüyeceğini etkiler. Bu yüzden ince plakalar, sütunlar ve dallanmış yıldızlar gibi farklı biçimler ortaya çıkar. Bir kristal bulut içinde hareket ederken değişik sıcaklık ve nem bölgelerinden geçebilir. Bu yolculuk onun son biçimini belirler.",
+          "Yeryüzündeki termometre tek başına yağışın türünü belirlemez. Atmosferin dikey sıcaklık profili de önemlidir. Kar tanesi ince bir sıcak hava katmanından geçerse tamamen erimeden yere ulaşabilir. Daha kalın ve sıcak bir katmanda ise yağmura dönüşebilir. Hava kuru olduğunda buharlaşma ve süblimleşme ortamı soğutabilir. Bu nedenle sıfır derecenin biraz üzerinde de kar yağışı görülebilir.",
+          "Karın yağması ile yerde birikmesi farklı olaylardır. Zemin sıcaklığı, güneş ışınımı, yağış yoğunluğu ve yüzeyin özellikleri birikmeyi etkiler. Örneğin çimenler ile asfalt aynı hızda soğumayabilir. Yoğun kar yağışı zeminin eritebildiğinden daha hızlı kar getirdiğinde birikme başlayabilir. Köprüler ise hem üstten hem alttan hava ile temas ettikleri için bazı koşullarda yollardan daha hızlı soğuyabilir.",
+          "İstanbul gibi denizlerle çevrili şehirlerde kar tahmini özellikle karmaşıktır. Denizler kıyıların sıcaklığını düzenler. Ancak soğuk hava nispeten sıcak deniz üzerinden geçtiğinde ısı ve nem kazanabilir. Atmosfer yeterince kararsızsa bulutlar ve yerel kar sağanakları gelişebilir. Rüzgar yönü ve deniz üzerinde kat edilen mesafe yağış bantlarının konumunu etkiler. Bu nedenle yakın ilçelerde bile farklı miktarlarda kar görülebilir.",
+          "Meteorologlar radar, uydu, yer gözlemleri ve sayısal hava tahmin modellerinden yararlanır. Radar yağışın dağılımını izlemeye yardımcı olur. Atmosferin farklı yüksekliklerindeki sıcaklık ve nem verileri yağış türünün tahmin edilmesini sağlar. Modeller farklı başlangıç koşullarıyla çalıştırılarak belirsizlik değerlendirilebilir. Kar ile yağmur arasındaki geçiş bölgesinde küçük sıcaklık farkları büyük sonuçlar doğurabilir.",
+          "Bir sonraki kar yağışında gökyüzüne baktığınızda her tanenin atmosferde geçirdiği uzun yolculuğu hatırlayın. Kar, moleküler düzenden büyük ölçekli hava hareketlerine uzanan bir fizik hikayesidir. Keşif Mekaniğinde yeni bilim ve mühendislik belgeselleri için abone olmayı, beğenmeyi ve varsa Hype desteği vermeyi unutmayın."
+          ]
+          out=Path("output-snow-documentary");out.mkdir(exist_ok=True)
+          with zipfile.ZipFile("kesif-v7-assets.zip") as z:
+              (out/"logo.png").write_bytes(z.read("logo.png"))
+          tts=EMA(); report=[]
+          for i,c in enumerate(chapters,1):
+              p=out/f"chapter-{i:02}.wav"
+              tts.say(c,speed=.95,seed=0,path=str(p))
+              with wave.open(str(p)) as f: d=f.getnframes()/f.getframerate()
+              assert d>0
+              report.append(d)
+          (out/"report.json").write_text(json.dumps({"chapter_seconds":report,"total_seconds":sum(report),"target_seconds":480,"needs_extension":sum(report)<480}))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: snow-documentary-ema
+          path: output-snow-documentary/
+          if-no-files-found: error
