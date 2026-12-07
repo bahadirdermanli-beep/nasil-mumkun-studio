@@ -1,0 +1,2 @@
+# Release scope
+Exactly one vertical Shorts (1080x1920, target 50–60s) and one landscape documentary (1920x1080, target 8–10 min). Revise existing Shorts draft, do not publish duplicates. Original logo from kesif-v7-assets.zip, EMA .95, smooth zoom, topic-specific animation, subscribe/like/Hype calls. Verify licenses and technical claims; sponsor footer and applicable disclosures; require publication approval. Current state: initial Shorts draft reported, final renders and publication not verified.
