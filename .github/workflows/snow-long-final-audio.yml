@@ -1,0 +1,44 @@
+name: Snow documentary final narration
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/snow-long-final-audio.yml'
+      - 'episodes/snow/narration-final.txt'
+jobs:
+  audio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install ema-lightning==1.1.2
+      - run: |
+          python - <<'PY'
+          from ema_lightning import EMA
+          from pathlib import Path
+          import wave,json,zipfile
+          script=Path("episodes/snow/narration-final.txt").read_text()
+          words=len(script.split())
+          assert words>=1500, words
+          out=Path("snow-long-final");out.mkdir(exist_ok=True)
+          model=EMA()
+          durations=[]
+          for i,chapter in enumerate(script.strip().split("\n\n"),1):
+              p=out/f"chapter-{i:02d}.wav"
+              model.say(chapter,speed=.95,seed=0,path=str(p))
+              with wave.open(str(p)) as f:
+                  durations.append(f.getnframes()/f.getframerate())
+          with zipfile.ZipFile("kesif-v7-assets.zip") as z:
+              (out/"logo.png").write_bytes(z.read("logo.png"))
+          (out/"report.json").write_text(json.dumps({"words":words,"seconds":sum(durations),"chapters":durations,"target_met":480<=sum(durations)<=600}))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: snow-long-final-audio
+          path: snow-long-final/
+          if-no-files-found: error
