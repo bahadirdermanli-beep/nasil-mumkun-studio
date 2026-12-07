@@ -1,0 +1,67 @@
+name: Snow visual fill
+on:
+  push:
+    paths:
+      - '.github/workflows/snow-visual-fill.yml'
+  workflow_dispatch:
+jobs:
+  fill:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: snow-licensed-visuals-review
+          run-id: 47809982870
+          github-token: ${{ github.token }}
+          path: snow-visuals
+      - run: pip install requests pillow
+      - run: |
+          python - <<'PY'
+          import requests,json,io
+          from pathlib import Path
+          from PIL import Image
+          out=Path('snow-visuals')
+          m=json.loads((out/'manifest.json').read_text())
+          plan=json.loads(Path('episodes/snow/visual-revision.json').read_text())
+          seen={x['source'] for x in m}
+          session=requests.Session()
+          session.headers['User-Agent']='KesifMekanigiVisualResearch/1.0 (https://github.com/bahadirdermanli-beep/nasil-mumkun-studio)'
+          for kind in ('long','short'):
+              for i,q in enumerate(plan[kind]):
+                  p=out/f'{kind}-{i:02d}.jpg'
+                  if p.exists():continue
+                  for query in [q,' '.join(q.split()[:2]),'snow winter '+q.split()[-1]]:
+                      try:
+                          r=session.get('https://commons.wikimedia.org/w/api.php',params={'action':'query','generator':'search','gsrsearch':query+' filetype:bitmap','gsrnamespace':6,'gsrlimit':50,'prop':'imageinfo','iiprop':'url|extmetadata|size','iiurlwidth':1600,'format':'json'},timeout=40)
+                          r.raise_for_status()
+                          for page in sorted(r.json().get('query',{}).get('pages',{}).values(),key=lambda p:p.get('index',999)):
+                              info=page['imageinfo'][0];meta=info.get('extmetadata',{});lic=meta.get('LicenseShortName',{}).get('value','');src=info.get('descriptionurl')
+                              if not src or src in seen or lic not in ('CC0','CC0 1.0','Public domain','CC BY 4.0','CC BY 3.0','CC BY 2.0'):continue
+                              try:
+                                  rr=session.get(info.get('thumburl',info['url']),timeout=30);rr.raise_for_status()
+                                  im=Image.open(io.BytesIO(rr.content)).convert('RGB')
+                                  if min(im.size)<500:continue
+                                  im.save(p,quality=92);seen.add(src)
+                                  m.append({'scene':q,'file':p.name,'source':src,'license':lic,'license_url':meta.get('LicenseUrl',{}).get('value'),'artist':meta.get('Artist',{}).get('value'),'changes':'crop and resize for video','search_query':query})
+                                  break
+                              except Exception:continue
+                          if p.exists():break
+                      except Exception:continue
+          (out/'manifest.json').write_text(json.dumps(m,ensure_ascii=False,indent=2))
+          print('long',sum(x['file'].startswith('long') for x in m),'short',sum(x['file'].startswith('short') for x in m))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: snow-filled-visuals-review
+          path: snow-visuals/
+      - run: |
+          python - <<'PY'
+          import json
+          m=json.load(open('snow-visuals/manifest.json'))
+          assert sum(x['file'].startswith('long') for x in m)>=40
+          assert sum(x['file'].startswith('short') for x in m)>=8
+          PY
