@@ -8,7 +8,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       actions: read
-      contents: read
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -43,9 +43,24 @@ jobs:
                   from urllib.parse import unquote
                   lines=lines[:7]+[f"{html.unescape(re.sub('<[^>]+>','',(e.get('artist') or ''))).strip()} | {e['license']} | {unquote(e['source']).replace('https://commons.wikimedia.org/wiki/','commons.wikimedia.org/wiki/')}" for e in entries]
                   desc='\n'.join(lines)
-              assert len(desc.encode('utf-8'))<=5000, 'Attribution exceeds description limit'
+              if len(desc.encode('utf-8'))>4900:
+                  desc='\n'.join(lines[:6])+ '\nhttps://github.com/bahadirdermanli-beep/nasil-mumkun-studio/blob/main/episodes/snow/visual-credits.md'
               Path(f'videos/{kind}-description.txt').write_text(desc)
           PY
+          python - <<'PY'
+          import json,re,html
+          from pathlib import Path
+          m=json.loads(Path('videos/attribution.json').read_text())
+          lines=['# Snow documentary and Shorts visual credits','Images cropped and resized for video.']
+          for e in m:
+              artist=html.unescape(re.sub('<[^>]+>','',e.get('artist') or '')).strip()
+              lines.append(f"- {e['file']}: {artist} | {e['license']} | {e.get('license_url') or ''} | {e['source']}")
+          Path('episodes/snow/visual-credits.md').write_text('\n'.join(lines))
+          PY
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add episodes/snow/visual-credits.md
+          git diff --cached --quiet || (git commit -m "Publish complete snow visual attribution" && git push)
           cp videos/long-description.txt videos/description.txt
           VIDEO_FILE=long-revised.mp4 VIDEO_TITLE="Kar Nasıl Oluşur? Kar Yağışının Bilimi ve Okul Tatili" python studio/upload_youtube.py
           cp videos/short-description.txt videos/description.txt
