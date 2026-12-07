@@ -1,0 +1,43 @@
+name: Publish snow videos
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/snow-publish.yml'
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: snow-two-video-review
+          run-id: 47801750316
+          github-token: ${{ github.token }}
+          path: videos
+      - run: |
+          pip install google-api-python-client google-auth
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          for f in videos/kar-belgesel.mp4 videos/kar-shorts.mp4; do
+            ffmpeg -v error -xerror -i "$f" -f null -
+            ffprobe -v error -show_entries format=duration:stream=width,height -of json "$f"
+          done
+      - env:
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+          VIDEO_ROOT: videos
+          YOUTUBE_PRIVACY: public
+          PAID_PROMOTION: 'true'
+          VIDEO_TOPIC: Kar yağışı
+        run: |
+          set -e
+          cat > videos/description.txt <<'EOF'
+          Kar nasıl oluşur? Buz kristalleri, Karadeniz etkisi, gizli buzlanma ve meteorolojik tahminleri keşfediyoruz. 8 Aralık okul tatili konusunda kesin bilgi için valilik açıklamalarını takip edin. Bu video kesin tatil duyurusu değildir. Bilimsel şemalar temsili olarak hazırlanmıştır.
+          
+          🎬 Video Sponsoru: Kartvizit Marketim
+          Profesyonel kartvizit tasarımları ve premium baskı çözümleri için: https://www.kartvizitmarketim.com/
+          EOF
+          VIDEO_FILE=kar-belgesel.mp4 VIDEO_TITLE="Kar Nasıl Oluşur? 8 Aralık'ta Okullar Tatil Olabilir mi?" python studio/upload_youtube.py
+          VIDEO_FILE=kar-shorts.mp4 VIDEO_TITLE="8 Aralık'ta Okullar Tatil Olur mu? Kar Yağışının Bilimi #Shorts" python studio/upload_youtube.py
