@@ -1,0 +1,52 @@
+name: Publish revised snow videos
+on:
+  push:
+    paths:
+      - '.github/workflows/snow-revised-publish.yml'
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: snow-revised-videos-review
+          run-id: 47810673545
+          github-token: ${{ github.token }}
+          path: videos
+      - run: pip install google-api-python-client google-auth
+      - env:
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+          VIDEO_ROOT: videos
+          YOUTUBE_PRIVACY: public
+          PAID_PROMOTION: 'true'
+          VIDEO_TOPIC: Kar yağışı
+        run: |
+          set -e
+          python - <<'PY'
+          import json,re,html
+          from pathlib import Path
+          m=json.loads(Path('videos/attribution.json').read_text())
+          for kind in ('long','short'):
+              entries=[x for x in m if x['file'].startswith(kind)]
+              assert len(entries)>=(40 if kind=='long' else 8)
+              lines=['Kar yağışının bilimi. Okul tatili için yalnızca resmi valilik duyurularını esas alın. Görseller arşiv ve temsili görüntülerdir; güncel hava durumunu göstermez.','', '🎬 Video Sponsoru: Kartvizit Marketim','Profesyonel kartvizit tasarımları ve premium baskı çözümleri için: https://www.kartvizitmarketim.com/','','Görsel kaynakları (kırpma ve ölçekleme uygulanmıştır):']
+              for e in entries:
+                  artist=html.unescape(re.sub('<[^>]+>','',e.get('artist',''))).strip()
+                  lines.append(f"{artist} | {e['license']} | {e['source']}")
+              desc='\n'.join(lines)
+              if len(desc.encode('utf-8'))>4900:
+                  # Full credits must remain available in the description; use short Commons page URLs.
+                  from urllib.parse import unquote
+                  lines=lines[:7]+[f"{html.unescape(re.sub('<[^>]+>','',e.get('artist',''))).strip()} | {e['license']} | {unquote(e['source']).replace('https://commons.wikimedia.org/wiki/','commons.wikimedia.org/wiki/')}" for e in entries]
+                  desc='\n'.join(lines)
+              assert len(desc.encode('utf-8'))<=5000, 'Attribution exceeds description limit'
+              Path(f'videos/{kind}-description.txt').write_text(desc)
+          PY
+          cp videos/long-description.txt videos/description.txt
+          VIDEO_FILE=long-revised.mp4 VIDEO_TITLE="Kar Nasıl Oluşur? Kar Yağışının Bilimi ve Okul Tatili" python studio/upload_youtube.py
+          cp videos/short-description.txt videos/description.txt
+          VIDEO_FILE=short-revised.mp4 VIDEO_TITLE="Kar Yağışı ve Okul Tatili: Kar Nasıl Oluşur? #Shorts" python studio/upload_youtube.py
