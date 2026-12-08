@@ -1,0 +1,30 @@
+name: Winter aviation archive acquisition
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/winter-aviation-footage.yml'
+permissions:
+  contents: read
+jobs:
+  acquire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - run: pip install yt-dlp
+      - run: |
+          mkdir -p footage
+          for url in https://www.dvidshub.net/video/790603/first-de-icing-nevada-air-national-guard https://www.dvidshub.net/video/738363/c-130-de-icing-and-snow-removal-flight-line https://www.dvidshub.net/video/588070/raf-lakenheath-snow-footage; do
+            id=$(echo "$url" | cut -d/ -f5)
+            curl -fL --retry 2 "$url" -o "footage/$id.html" || true
+            yt-dlp --no-playlist --write-info-json --write-description -f 'best[height<=1080]/best' -o "footage/$id.%(ext)s" "$url" || true
+          done
+          find footage -type f -ls
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: winter-aviation-archive-review
+          path: footage/
+          if-no-files-found: error
+      - run: |
+          find footage -type f \( -name '*.mp4' -o -name '*.webm' \) | grep -q .
