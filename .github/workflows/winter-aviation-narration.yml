@@ -1,0 +1,45 @@
+name: Winter aviation EMA narration
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'studio/winter_aviation_narration.txt'
+permissions:
+  contents: read
+jobs:
+  narration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install ema-lightning==1.1.2
+      - run: |
+          python - <<'PY'
+          from ema_lightning import EMA
+          from pathlib import Path
+          import wave, json
+          chapters=Path("studio/winter_aviation_narration.txt").read_text(encoding="utf-8").strip().split("\n\n")
+          assert sum(len(c.split()) for c in chapters)>=1500
+          out=Path("output-winter-aviation")
+          out.mkdir(exist_ok=True)
+          tts=EMA()
+          report=[]
+          for i,c in enumerate(chapters,1):
+              p=out/f"chapter-{i:02d}.wav"
+              tts.say(c,speed=.95,seed=0,path=str(p))
+              with wave.open(str(p)) as f:
+                  duration=f.getnframes()/f.getframerate()
+                  assert duration>0
+                  report.append({"file":p.name,"seconds":duration})
+          (out/"report.json").write_text(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: winter-aviation-ema
+          path: output-winter-aviation/
+          if-no-files-found: error
