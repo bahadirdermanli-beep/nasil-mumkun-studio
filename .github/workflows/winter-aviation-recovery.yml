@@ -1,0 +1,70 @@
+name: Publish recovered winter aviation documentary
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/winter-aviation-recovery.yml'
+concurrency:
+  group: winter-aviation-recovery
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify the recovered video
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p videos
+          release="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" | jq -ce '[.[] | select(.draft and .name == "Winter aviation documentary transfer")] | select(length == 1) | .[0]')"
+          jq -e '.draft == true' <<< "$release" > /dev/null
+          asset_id="$(jq -er '.assets[] | select(.name == "kis_havacilik_belgeseli.mp4") | .id' <<< "$release")"
+          [[ "$asset_id" =~ ^[0-9]+$ ]]
+          gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$asset_id" > videos/long.mp4
+          echo '7f24adff6668b7b0077e3102e5c394f177e11d75093bcbdd960bff94bb3726d9  videos/long.mp4' | sha256sum -c -
+          cat > videos/description.txt <<'DESCRIPTION'
+          Kar yağarken ve pistler buz tutarken uçuş güvenliği nasıl sağlanıyor? Keşif Mekaniği’nin bu belgeselinde uçakların buzdan arındırılmasını, kanat ve motorlardaki buzlanma korumasını, pist temizliğini ve kış koşullarında hava trafik yönetimini inceliyoruz.
+
+          Video sponsoru: Kartvizit Marketim
+          https://www.kartvizitmarketim.com/
+          DESCRIPTION
+      - run: pip install google-api-python-client google-auth
+      - name: Publish the long documentary
+        env:
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+          VIDEO_ROOT: videos
+          VIDEO_FILE: long.mp4
+          VIDEO_TITLE: Kar Yağışında Uçaklar Nasıl Uçuyor? Havacılığın Bilinmeyen Teknolojileri
+          VIDEO_TOPIC: Kış havacılığı
+          YOUTUBE_PRIVACY: public
+          PAID_PROMOTION: 'true'
+        run: |
+          set -euo pipefail
+          python -u studio/upload_youtube.py | tee "$RUNNER_TEMP/upload.log"
+          python - <<'PYVERIFY'
+          import json, os, pathlib, re, time
+          from google.oauth2.credentials import Credentials
+          from googleapiclient.discovery import build
+          log = (pathlib.Path(os.environ['RUNNER_TEMP']) / 'upload.log').read_text()
+          video_id = re.search(r'(?:Uploaded|Existing upload): https://www.youtube.com/watch\?v=([A-Za-z0-9_-]{11})', log).group(1)
+          credentials = Credentials.from_authorized_user_info(json.loads(os.environ['YOUTUBE_TOKEN_JSON']))
+          yt = build('youtube', 'v3', credentials=credentials, cache_discovery=False)
+          for _ in range(100):
+              data = yt.videos().list(part='snippet,status,contentDetails,paidProductPlacementDetails', id=video_id).execute()['items'][0]
+              status = data['status']
+              assert status['uploadStatus'] not in ('failed','rejected','deleted'), status['uploadStatus']
+              if status['uploadStatus'] == 'processed':
+                  break
+              time.sleep(15)
+          assert status['uploadStatus'] == 'processed'
+          assert status['privacyStatus'] == 'public'
+          assert data['snippet']['channelId'] == 'UChAIL8nxiUg3VlXapF8m4CQ'
+          assert data['snippet']['description'].rstrip().endswith('Video sponsoru: Kartvizit Marketim\nhttps://www.kartvizitmarketim.com/')
+          assert data['paidProductPlacementDetails']['hasPaidProductPlacement']
+          print('Verified:', data['contentDetails']['duration'], 'public, sponsored', 'https://www.youtube.com/watch?v=' + video_id)
+          PYVERIFY
