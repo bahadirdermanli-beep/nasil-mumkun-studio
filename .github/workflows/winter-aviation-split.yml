@@ -1,0 +1,43 @@
+name: Split winter aviation archive
+on:
+  push:
+    paths:
+      - '.github/workflows/winter-aviation-split.yml'
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: read
+jobs:
+  split:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: winter-aviation-archive-review
+          run-id: 48045861201
+          github-token: ${{ github.token }}
+          path: footage
+      - run: |
+          mkdir -p parts
+          tar -cf - -C footage . | split -b 180M - parts/archive-
+          ls -lh parts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: winter-archive-part-a
+          path: parts/archive-aa
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: winter-archive-part-b
+          path: parts/archive-ab
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: winter-archive-part-c
+          path: parts/archive-ac
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: winter-archive-part-d
+          path: parts/archive-ad
+          if-no-files-found: warn
