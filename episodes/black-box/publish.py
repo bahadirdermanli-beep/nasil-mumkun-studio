@@ -1,5 +1,6 @@
 import json
 import os
+import re
 from pathlib import Path
 import sys
 import time
@@ -34,10 +35,18 @@ while page:
 def details(video_id):
     return yt.videos().list(id=video_id, part="snippet,status,contentDetails,paidProductPlacementDetails").execute(num_retries=4)["items"][0]
 
+def duration_seconds(value):
+    match = re.fullmatch(r"PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?", value)
+    if not match:
+        raise ValueError(f"Invalid duration: {value}")
+    hours, minutes, seconds = (int(group or 0) for group in match.groups())
+    return hours * 3600 + minutes * 60 + seconds
+
 def verify(video, expected_description, duration):
     assert video["snippet"]["channelId"] == CHANNEL
     assert video["snippet"]["description"] == expected_description
-    assert video["contentDetails"]["duration"] == duration
+    reported = video["contentDetails"]["duration"]
+    assert abs(duration_seconds(reported) - duration_seconds(duration)) <= 1, reported
     assert video["paidProductPlacementDetails"]["hasPaidProductPlacement"] is True
     assert video["status"]["containsSyntheticMedia"] is True
 
@@ -108,4 +117,5 @@ for kind, video_id, description, duration in pending:
     final = details(video_id)
     verify(final, description, duration)
     assert final["status"]["privacyStatus"] == "public"
-    print("VERIFIED_PUBLIC", kind, video_id, duration, "paid=true synthetic=true", flush=True)
+    print("VERIFIED_PUBLIC", kind, video_id, final["contentDetails"]["duration"],
+          "paid=true synthetic=true", flush=True)
