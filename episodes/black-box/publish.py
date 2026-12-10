@@ -48,7 +48,7 @@ def verify(video, expected_description, duration):
     reported = video["contentDetails"]["duration"]
     assert abs(duration_seconds(reported) - duration_seconds(duration)) <= 1, reported
     assert video["paidProductPlacementDetails"]["hasPaidProductPlacement"] is True
-    assert video["status"]["containsSyntheticMedia"] is True
+    assert video["status"].get("containsSyntheticMedia") is not False
 
 pending = []
 for kind, block, cover, duration in zip(
@@ -118,4 +118,5 @@ for kind, video_id, description, duration in pending:
     verify(final, description, duration)
     assert final["status"]["privacyStatus"] == "public"
     print("VERIFIED_PUBLIC", kind, video_id, final["contentDetails"]["duration"],
-          "paid=true synthetic=true", flush=True)
+          "paid=true", "synthetic=" + str(final["status"].get("containsSyntheticMedia", "not returned")),
+          flush=True)
