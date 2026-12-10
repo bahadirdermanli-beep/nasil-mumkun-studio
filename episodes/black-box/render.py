@@ -31,6 +31,8 @@ def overlay(size, title, attribution, index, vertical):
     w, h = size
     draw = ImageDraw.Draw(layer)
     x, y = (92, 1205) if vertical else (110, 840)
+    if attribution.startswith("NOAA"):
+        y = 85
     words = textwrap.wrap(title, 31 if vertical else 46)
     for line in words:
         draw.text((x, y), line, font=font(49 if vertical else 67),
@@ -43,6 +45,9 @@ def overlay(size, title, attribution, index, vertical):
         layer.alpha_composite(LOGO, (x, 170 if vertical else 78))
     return layer
 
+def smooth(progress):
+    return progress * progress * (3 - 2 * progress)
+
 def diagram(kind, progress, vertical):
     w, h = (540, 960) if vertical else (960, 540)
     image = Image.new("RGB", (w, h), INK)
@@ -53,7 +58,7 @@ def diagram(kind, progress, vertical):
         d.line((0, y, w, y), fill="#132534")
     cx, cy = w // 2, 425 if vertical else 235
     if kind in {"housing", "thermal"}:
-        spread = int(25 + 42 * (1 - math.cos(math.pi * progress)))
+        spread = int(25 + 84 * smooth(progress))
         for i, (name, color) in enumerate((("Metal gövde", ORANGE),
                                             ("Isı yalıtımı", "#dbd7bd"),
                                             ("Bellek", CYAN))):
@@ -102,7 +107,7 @@ def diagram(kind, progress, vertical):
             d.polygon([(x-30,cy-85),(x+35,cy-72),(x-30,cy-63),(x-20,cy-74)],fill=WHITE)
     return image
 
-def exact_frames(source, overlay_path, frames, output, vertical):
+def exact_frames(source, overlay_path, frames, output, vertical, index):
     w, h = (1080,1920) if vertical else (1920,1080)
     encoder = ["-frames:v",frames,"-an","-c:v","libx264","-preset","veryfast",
                "-crf",19,"-pix_fmt","yuv420p","-threads",3,output]
@@ -126,11 +131,16 @@ def exact_frames(source, overlay_path, frames, output, vertical):
         if path.suffix == ".mp4":
             graph = (f"scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},"
                      "fps=30,tpad=stop_mode=clone:stop_duration=0.08")
-            inputs = ["-stream_loop", "-1", "-i", path]
+            inputs = (["-ss", "20", "-i", path] if source == "noaa-d2.mp4"
+                      else ["-stream_loop", "-1", "-i", path])
         else:
+            progress = f"(on/{max(1,frames-1)})"
+            ease = f"({progress}*{progress}*(3-2*{progress}))"
+            zoom = f"1.025+0.085*{ease if index % 2 else f'(1-{ease})'}"
+            pan = f"0.40+0.20*{ease if index % 3 else f'(1-{ease})'}"
             graph = (f"scale={w*2}:{h*2}:force_original_aspect_ratio=increase,crop={w*2}:{h*2},"
-                     f"zoompan=z='1+0.10*on/{frames}':x='iw/2-iw/zoom/2':"
-                     f"y='ih/2-ih/zoom/2':d={frames}:s={w}x{h}:fps=30")
+                     f"zoompan=z='{zoom}':x='(iw-iw/zoom)*({pan})':"
+                     f"y='(ih-ih/zoom)/2':d={frames}:s={w}x{h}:fps=30")
             inputs = ["-i", path]
         ffmpeg(*inputs,"-i",overlay_path,"-filter_complex",
                f"[0:v]{graph},setsar=1[base];[base][1:v]overlay",*encoder)
@@ -171,7 +181,7 @@ def render(kind):
             if not video.exists():
                 overlay(size,on_screen,attribution,index+1,vertical).save(layer)
                 temporary = video.with_suffix(".partial.mp4")
-                exact_frames(source,layer,end-frame_start,temporary,vertical)
+                exact_frames(source,layer,end-frame_start,temporary,vertical,index+1)
                 temporary.replace(video)
             video_files.append(video)
             report.append({"scene": index+1,"start":frame_start/30,"end":end/30,
