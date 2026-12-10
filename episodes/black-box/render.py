@@ -30,14 +30,14 @@ def overlay(size, title, attribution, index, vertical):
     layer = Image.new("RGBA", size)
     w, h = size
     draw = ImageDraw.Draw(layer)
-    x, y = (92, 1250) if vertical else (110, 840)
-    words = textwrap.wrap(title, 23 if vertical else 46)
+    x, y = (92, 1205) if vertical else (110, 840)
+    words = textwrap.wrap(title, 31 if vertical else 46)
     for line in words:
-        draw.text((x, y), line, font=font(63 if vertical else 67),
+        draw.text((x, y), line, font=font(49 if vertical else 67),
                   fill=WHITE, stroke_width=5, stroke_fill=INK)
-        y += 76
+        y += 62 if vertical else 76
     if attribution:
-        draw.rounded_rectangle((x, y + 9, x + 282, y + 52), 9, fill=INK)
+        draw.rounded_rectangle((x, y + 9, x + (470 if attribution.startswith("NOAA") else 282), y + 52), 9, fill=INK)
         draw.text((x + 12, y + 13), attribution, font=font(24), fill=CYAN)
     if index == 1 or index == (12 if vertical else 60):
         layer.alpha_composite(LOGO, (x, 170 if vertical else 78))
@@ -142,6 +142,7 @@ def render(kind):
     shots = [line.split("|",1) for line in manifest.read_text().splitlines()]
     entries = json.loads((ROOT/"audio"/f"{kind}.json").read_text())
     cuts = 1 if vertical else 3
+    captions = (ROOT / "shorts.txt").read_text().strip().split("\n\n") if vertical else None
     assert len(shots) == len(entries) * cuts
     natural = sum(entry["seconds"] for entry in entries)
     high = 56 if vertical else 596
@@ -160,13 +161,15 @@ def render(kind):
             index = chapter * cuts + cut
             end = frame_start + round((target-frame_start)/(cuts-cut))
             source,title = shots[index]
+            on_screen = captions[index] if captions else title
             attribution = ("Temsili şema" if source.startswith("@") else
                            "Temsili görsel" if source.startswith(("w","v")) else
-                           "Arşiv fotoğrafı" if source in {"ntsb.jpg","flight-recorders.jpg"} else "")
+                           "Arşiv fotoğrafı" if source in {"ntsb.jpg","flight-recorders.jpg"} else
+                           "NOAA Ocean Exploration" if source.startswith("noaa-") else "")
             layer = folder/f"{index+1:02d}.png"
             video = layer.with_suffix(".mp4")
             if not video.exists():
-                overlay(size,title,attribution,index+1,vertical).save(layer)
+                overlay(size,on_screen,attribution,index+1,vertical).save(layer)
                 temporary = video.with_suffix(".partial.mp4")
                 exact_frames(source,layer,end-frame_start,temporary,vertical)
                 temporary.replace(video)
