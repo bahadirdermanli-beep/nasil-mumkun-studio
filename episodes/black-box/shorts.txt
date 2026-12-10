@@ -1,0 +1,23 @@
+Bir uçağın kara kutusu neden turuncu?
+
+Çünkü enkazın içinde kolay fark edilmesi gerekiyor.
+
+Uçakta aslında iki ayrı kayıt görevi var.
+
+Uçuş veri kaydedicisi, hız ve irtifa gibi ölçümleri saklıyor.
+
+Kokpit ses kaydedicisi ise konuşmaları ve uyarıları kayda alıyor.
+
+İkisi bazı uçaklarda aynı cihazın içinde bulunuyor.
+
+Kritik bellek, darbeye ve yangına karşı korunan bir modülde duruyor.
+
+Cihaz suya gömülürse küçük bir işaretçi devreye giriyor.
+
+Suya düzenli ses darbeleri yayıyor.
+
+Arama ekibi bu darbeleri özel bir alıcıyla dinliyor.
+
+Kutuyu bulduklarında uzmanlar ses ve uçuş verilerini aynı zaman çizgisine yerleştiriyor.
+
+O turuncu kutunun içini ve kayıtların nasıl çözüldüğünü uzun belgeselde keşfet.

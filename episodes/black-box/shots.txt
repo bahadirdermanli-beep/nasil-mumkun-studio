@@ -1,0 +1,60 @@
+32395002.mp4|Piste yaklaşma
+w01.jpg|Kokpitte bir uyarı
+@timeline|Olayların sırası
+w03.jpg|Yüksek görünürlük
+ntsb.jpg|Gerçek uçuş kayıt cihazları
+@housing|Model ve bağlantılar
+@split|İki kayıt görevi
+ntsb.jpg|FDR ve CVR
+@housing|Birleşik kayıt cihazı
+w04.jpg|Uçağın veri ağları
+@bus|Ölçümden belleğe
+@trace|Hava hızı
+w02.jpg|Uçuş hareketi
+@trace|İrtifa, hız ve yön
+@sample|Örnekleme aralığı
+32394996.mp4|Yaklaşmada uçak hareketi
+@timeline|Kumanda ve tepki
+@trace|Ölçümleri karşılaştırma
+w05.jpg|Ortam mikrofonu
+@wave|Kokpit ses kanalları
+w01.jpg|Ekip ve telsiz
+@loop|Kayıt döngüsü
+w06.jpg|Katı hâl belleği
+@wave|Kayıt süresi
+@timeline|Ortak zaman noktası
+@wave|Telsiz kaydı
+@trace|Uçuş verisiyle eşleştirme
+w03.jpg|Kayıt cihazının gövdesi
+@housing|Korunan bellek modülü
+w06.jpg|Elektronik bellek
+w08.jpg|Isı testi
+@thermal|Dış gövde ve yalıtım
+flight-recorders.jpg|Hasar görmüş kayıt cihazları
+w07.jpg|Arka gövde
+@bus|Kokpitten kayıt cihazına
+5237590.mp4|Uçağın kuyruk bölümü
+w09.jpg|Su altında görüş
+@ping|Akustik yer belirleyici
+@wave|37,5 kHz
+w10.jpg|Arama gemisi
+@survey|Deniz tabanı taraması
+w09.jpg|Uzaktan kumandalı araç
+@survey|AF447 araması
+@housing|Ayrı korunan bellek modülü
+w10.jpg|Gemiye kurtarma
+w11.jpg|İnceleme laboratuvarı
+@bus|Kayıtların okunması
+@trace|Okunan parametreler
+36253199.mp4|Yaklaşma hareketi
+@replay|Uçuşun yeniden canlandırılması
+@sample|Modelin veri sınırları
+@wave|Uyarı sesi
+@timeline|Olay sırası ve kanıtlar
+w11.jpg|Bulguların karşılaştırılması
+@survey|Tehlikede konum bildirimi
+@loop|Daha uzun kayıt pencereleri
+2723332.mp4|Uçuş sırasında veri
+w12.jpg|Pist ışıkları
+@timeline|Uyarı, kumanda, tepki
+32395002.mp4|Keşif Mekaniği
