@@ -1,0 +1,63 @@
+name: AI documentary explainer and audio review
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/ai-security-explainer-review.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ai-security-motion-review
+          run-id: 49107890006
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: input
+      - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - run: |
+          python - <<'PY'
+          import pathlib,subprocess,math,wave,array
+          from pathlib import Path
+          out=Path('final');out.mkdir()
+          font='/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
+          for short in (False,True):
+              name='short' if short else 'long'
+              duration=60 if short else 720
+              source=next(Path('input').rglob(name+'-motion-review.mp4'))
+              diagrams=[(18,'Şüpheli mesaj','Bağımsız doğrulama','Güvenli işlem'),(48,'Benzersiz parola','İkinci doğrulama','Hesap koruması')] if short else [(38,'Açık veri','Şifreleme','Şifreli veri'),(98,'İşlem','Risk analizi','Doğrulama'),(158,'Benzersiz parola','İkinci faktör','Hesap koruması'),(218,'Ses kaydı','Taklit riski','Bağımsız doğrulama'),(458,'Kuantum riski','Yeni standartlar','Geçiş planı')]
+              filters=[]
+              for k,(t,*labels) in enumerate(diagrams):
+                  en=f'between(t,{t},{t+7})'
+                  filters.append(f"drawbox=x=40:y=ih*0.34:w=iw-80:h=ih*0.27:color=0x101d30@0.94:t=fill:enable='{en}'")
+                  for j,label in enumerate(labels):
+                      p=out/f'{name}-{k}-{j}.txt';p.write_text(label)
+                      start=t+j*1.4
+                      e=f'between(t,{start},{t+7})'
+                      filters.append(f"drawtext=fontfile={font}:textfile={p}:fontsize={38 if short else 42}:fontcolor=white:x=(w-tw)/2:y=h*{.37+j*.075}:enable='{e}'")
+              # Original procedural ambient bed, not sampled music.
+              bed=out/(name+'-bed.wav')
+              rate=24000
+              with wave.open(str(bed),'wb') as w:
+                  w.setparams((1,2,rate,0,'NONE','not compressed'))
+                  for sec in range(duration):
+                      samples=array.array('h')
+                      for i in range(rate):
+                          t=sec+i/rate
+                          env=min(1,t/3,(duration-t)/3)
+                          v=sum(math.sin(2*math.pi*f*t)*a for f,a in [(55,.25),(82.41,.12),(110,.08),(164.81,.04)])
+                          pulse=(.65+.35*math.sin(2*math.pi*.13*t))
+                          samples.append(int(32767*.035*env*pulse*v))
+                      w.writeframes(samples.tobytes())
+              target=out/(name+'-final-review.mp4')
+              subprocess.run(['ffmpeg','-v','error','-y','-i',str(source),'-i',str(bed),'-vf',','.join(filters),'-filter_complex','[0:a]loudnorm=I=-16:TP=-1.5:LRA=11[a];[1:a]volume=0.65[b];[a][b]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.84[m]','-map','0:v','-map','[m]','-c:v','libx264','-preset','veryfast','-crf','20','-c:a','aac','-b:a','192k','-movflags','+faststart',str(target)],check=True)
+              subprocess.run(['ffmpeg','-v','error','-i',str(target),'-f','null','-'],check=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ai-security-final-review
+          path: final/*-final-review.mp4
