@@ -1,0 +1,51 @@
+name: AI security EMA narration
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/ai-security-audio.yml'
+permissions:
+  contents: read
+jobs:
+  audio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install ema-lightning==1.1.2
+      - run: |
+          python - <<'PY'
+          from ema_lightning import EMA
+          from pathlib import Path
+          import wave,json,zipfile
+          data=json.loads(Path('episodes/ai-security/editorial-draft.json').read_text())
+          out=Path('ai-audio');out.mkdir(exist_ok=True)
+          model=EMA()
+          report={}
+          def speak(text,name,target):
+              p=out/(name+'.wav')
+              model.say(text,speed=.95,seed=0,path=str(p))
+              with wave.open(str(p)) as f:
+                  seconds=f.getnframes()/f.getframerate()
+              assert seconds>0
+              report[name]={'seconds':seconds,'target':target}
+          assert len(data['scenes'])==24
+          for scene in data['scenes']:
+              speak(scene['narration'],f"scene-{scene['id']:02d}",30)
+          speak(data['short']['narration'],'short',60)
+          with zipfile.ZipFile('kesif-v7-assets.zip') as z:
+              (out/'logo.png').write_bytes(z.read('logo.png'))
+          report['long_total']=sum(v['seconds'] for k,v in report.items() if k.startswith('scene-'))
+          (out/'report.json').write_text(json.dumps(report,indent=2))
+          print(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ai-security-ema-review
+          path: ai-audio/
+          if-no-files-found: error
