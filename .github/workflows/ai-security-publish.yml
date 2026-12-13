@@ -1,0 +1,71 @@
+name: Publish approved AI security documentary
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/ai-security-publish.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require successful QC
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh run watch 49112848202 --exit-status --interval 15
+      - uses: actions/download-artifact@v4
+        with:
+          name: ai-security-final-review
+          run-id: 49108598856
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: videos
+      - uses: actions/download-artifact@v4
+        with:
+          name: ai-security-montage-review
+          run-id: 49103633210
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: credits
+      - run: pip install google-api-python-client google-auth
+      - name: Prepare Turkish descriptions and credits
+        run: |
+          python - <<'PY'
+          import pathlib,json,re,html
+          from pathlib import Path
+          credits=json.loads(next(Path('credits').rglob('credits.json')).read_text())
+          lines=[]
+          for c in credits:
+              artist=html.unescape(re.sub('<[^>]+>','',c['artist']))
+              lines.append(f"{c['title']} — {artist}, {c['license']}\n{c['url']}\n{c['license_url']}\nGörüntüler kısaltılmış, kırpılmış ve yeniden düzenlenmiştir.")
+          footer='🎬 Video Sponsoru: Kartvizit Marketim\nProfesyonel kartvizit tasarımları ve premium baskı çözümleri için: https://www.kartvizitmarketim.com/'
+          for name in ['long','short']:
+              root=Path('publish')/name;root.mkdir(parents=True)
+              p=next(Path('videos').rglob(name+'-final-review.mp4'));p.rename(root/'video.mp4')
+              intro='Yapay zekâ banka hesaplarımızı nasıl tehdit edebilir? Sahte mesajlar, ses taklidi ve kimlik doğrulama risklerini inceliyoruz.' if name=='short' else 'Yapay zekâ şifrelerimizi gerçekten kırabilir mi? Bankacılık, kimlik hırsızlığı, sahte sesler, kişisel veriler, kritik altyapı ve kuantum risklerini inceliyoruz. Parola tahmini ile modern şifrelemenin kırılması aynı şey değildir.'
+              desc=intro+'\n\nKaynak: NIST Post-Quantum Cryptography\nhttps://csrc.nist.gov/projects/post-quantum-cryptography\n\nGörüntü kaynakları:\n'+'\n\n'.join(lines)+'\n\nYapay zekâ ile üretilen görseller ve seslendirme kullanılmıştır.\n#YapayZeka #SiberGüvenlik #KeşifMekaniği'+(' #Shorts' if name=='short' else '')+'\n\n'+footer
+              assert len(desc)<5000
+              (root/'description.txt').write_text(desc)
+          PY
+      - name: Upload long documentary
+        env:
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+          VIDEO_ROOT: publish/long
+          VIDEO_FILE: video.mp4
+          VIDEO_TITLE: "Yapay Zekâ Şifreleri Kırarsa Ne Olur? İnsanlığı Bekleyen 7 Büyük Tehlike"
+          VIDEO_TOPIC: Yapay zekâ ve siber güvenlik
+          YOUTUBE_PRIVACY: public
+          PAID_PROMOTION: "true"
+        run: python studio/upload_youtube.py
+      - name: Upload Shorts
+        env:
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+          VIDEO_ROOT: publish/short
+          VIDEO_FILE: video.mp4
+          VIDEO_TITLE: "Yapay Zekâ Banka Hesaplarımızı Tehdit Ediyor mu? #Shorts"
+          VIDEO_TOPIC: Bankacılık güvenliği
+          YOUTUBE_PRIVACY: public
+          PAID_PROMOTION: "true"
+        run: python studio/upload_youtube.py
