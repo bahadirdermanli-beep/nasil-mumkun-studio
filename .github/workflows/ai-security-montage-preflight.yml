@@ -1,0 +1,41 @@
+name: AI documentary montage preflight
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/ai-security-montage-preflight.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ai-security-ema-expanded-review
+          run-id: 49093848412
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: audio
+      - run: |
+          python - <<'PY'
+          import zipfile, pathlib, json, wave
+          with zipfile.ZipFile('ai-montaj-gorseller.zip') as z:
+              assert z.testzip() is None
+              names=[pathlib.PurePosixPath(n).name for n in z.namelist()]
+              expected=[f'long-{i:02}.jpg' for i in range(1,25)]+[f'short-{i:02}.jpg' for i in range(1,5)]
+              assert all(n in names for n in expected), names
+          audio=[]
+          for p in pathlib.Path('audio').rglob('*.wav'):
+              with wave.open(str(p)) as w:
+                  audio.append({'file':str(p),'seconds':w.getnframes()/w.getframerate()})
+          assert len(audio)>=25, audio
+          report={'images':expected,'audio':audio,'publish':False}
+          pathlib.Path('montage-preflight.json').write_text(json.dumps(report,indent=2))
+          print(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ai-security-montage-preflight
+          path: montage-preflight.json
