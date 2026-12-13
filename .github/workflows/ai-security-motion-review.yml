@@ -35,7 +35,7 @@ jobs:
                   p=out/f'{name}-{i}.txt';p.write_text(label)
                   enable=f'between(t,{t},{t+4})'
                   filters.append(f"drawbox=x=40:y=150:w=iw-80:h=90:color=black@0.65:t=fill:enable='{enable}'")
-                  filters.append(f"drawtext=fontfile={font}:textfile={p}:fontsize={34 if short else 42}:fontcolor=white:x=60+min(30,max(0,(t-{t})*60)):y=175:enable='{enable}'")
+                  filters.append(f"drawtext=fontfile={font}:textfile={p}:fontsize={34 if short else 42}:fontcolor=white:x='60+min(30,max(0,(t-{t})*60))':y=175:enable='{enable}'")
               target=out/(name+'-motion-review.mp4')
               subprocess.run(['ffmpeg','-v','error','-y','-i',str(source),'-vf',','.join(filters),'-c:v','libx264','-preset','veryfast','-crf','20','-c:a','copy',str(target)],check=True)
               subprocess.run(['ffmpeg','-v','error','-i',str(target),'-f','null','-'],check=True)
