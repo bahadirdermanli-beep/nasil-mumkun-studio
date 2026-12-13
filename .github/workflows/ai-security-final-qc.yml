@@ -1,0 +1,46 @@
+name: AI documentary final quality checks
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/ai-security-final-qc.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  qc:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ai-security-final-review
+          run-id: 49108598856
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: input
+      - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
+      - run: |
+          mkdir -p qc
+          python - <<'PY'
+          import pathlib,subprocess,json
+          report={}
+          for name,w,h,d in [('long',1920,1080,720),('short',1080,1920,60)]:
+              p=next(pathlib.Path('input').rglob(name+'-final-review.mp4'))
+              probe=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-show_format','-of','json',str(p)]))
+              v=next(s for s in probe['streams'] if s['codec_type']=='video')
+              a=next(s for s in probe['streams'] if s['codec_type']=='audio')
+              assert (v['width'],v['height'])==(w,h)
+              assert abs(float(probe['format']['duration'])-d)<.2
+              assert v['codec_name']=='h264' and a['codec_name']=='aac'
+              subprocess.run(['ffmpeg','-v','error','-i',str(p),'-f','null','-'],check=True)
+              log=subprocess.run(['ffmpeg','-hide_banner','-i',str(p),'-vn','-af','ebur128=peak=true','-f','null','-'],capture_output=True,text=True,check=True)
+              pathlib.Path(f'qc/{name}-loudness.txt').write_text(log.stderr.split('Summary:')[-1])
+              for i,t in enumerate(range(8,d,30 if name=='long' else 15)):
+                  subprocess.run(['ffmpeg','-v','error','-ss',str(t),'-i',str(p),'-frames:v','1','-vf','scale=640:-2',f'qc/{name}-{i:02}.jpg'],check=True)
+              report[name]=probe
+          pathlib.Path('qc/report.json').write_text(json.dumps(report,indent=2))
+          print('Technical checks passed')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ai-security-final-qc
+          path: qc
