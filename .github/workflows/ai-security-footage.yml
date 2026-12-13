@@ -1,0 +1,45 @@
+name: AI documentary footage acquisition
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/ai-security-footage.yml'
+permissions:
+  contents: read
+jobs:
+  footage:
+    runs-on: ubuntu-latest
+    steps:
+      - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
+      - run: |
+          mkdir -p footage
+          python - <<'PY'
+          import requests,json,pathlib,subprocess
+          titles=["File:Data Center Tour & Technical Deep Dive into the Power, Data and Cooling Infrastructure!.webm","File:What's Inside This Decommissioned Data Center-.webm"]
+          s=requests.Session()
+          s.headers['User-Agent']='KesifMekanigiDocumentary/1.0 (Wikimedia attribution research)'
+          report=[]
+          for i,title in enumerate(titles):
+              try:
+                  j=s.get('https://commons.wikimedia.org/w/api.php',params={'action':'query','titles':title,'prop':'imageinfo','iiprop':'url|extmetadata','format':'json'},timeout=40)
+                  j.raise_for_status()
+                  info=next(iter(j.json()['query']['pages'].values()))['imageinfo'][0]
+                  m=info['extmetadata']
+                  license=m.get('LicenseShortName',{}).get('value','')
+                  assert license in ['CC BY 3.0','CC BY 4.0','CC BY 2.0','CC0','Public domain'],license
+                  p=pathlib.Path(f'footage/source-{i}.webm')
+                  with s.get(info['url'],stream=True,timeout=120) as response:
+                      response.raise_for_status()
+                      with p.open('wb') as f:
+                          for chunk in response.iter_content(1024*1024): f.write(chunk)
+                  probe=subprocess.check_output(['ffprobe','-v','error','-show_format','-show_streams','-of','json',str(p)],text=True)
+                  report.append({'title':title,'url':info['descriptionurl'],'license':license,'artist':m.get('Artist',{}).get('value',''),'license_url':m.get('LicenseUrl',{}).get('value',''),'probe':json.loads(probe)})
+              except Exception as e:
+                  print(title,repr(e))
+          pathlib.Path('footage/credits.json').write_text(json.dumps(report,indent=2))
+          assert report,'No verified footage retrieved'
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ai-security-real-footage
+          path: footage
