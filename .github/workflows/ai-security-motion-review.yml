@@ -1,0 +1,46 @@
+name: AI documentary motion graphics review
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/ai-security-motion-review.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  motion:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ai-security-subtitle-review
+          run-id: 49104819310
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: review
+      - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - run: |
+          python - <<'PY'
+          import pathlib,subprocess,json
+          from pathlib import Path
+          out=Path('motion');out.mkdir()
+          font='/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
+          d=json.loads(Path('episodes/ai-security/editorial-expanded.json').read_text())
+          for short in (False,True):
+              name='short' if short else 'long'
+              source=next(Path('review').rglob(name+'-subtitle-review.mp4'))
+              labels=[(0,'Yapay zekâ ve bankacılık'),(15,'Sahte mesajlar'),(30,'Kimlik doğrulama'),(45,'Hesabınızı koruyun')] if short else [(i*30,s['title']) for i,s in enumerate(d['scenes'])]
+              filters=[]
+              for i,(t,label) in enumerate(labels):
+                  p=out/f'{name}-{i}.txt';p.write_text(label)
+                  enable=f'between(t,{t},{t+4})'
+                  filters.append(f"drawbox=x=40:y=150:w=iw-80:h=90:color=black@0.65:t=fill:enable='{enable}'")
+                  filters.append(f"drawtext=fontfile={font}:textfile={p}:fontsize={34 if short else 42}:fontcolor=white:x=60+min(30,max(0,(t-{t})*60)):y=175:enable='{enable}'")
+              target=out/(name+'-motion-review.mp4')
+              subprocess.run(['ffmpeg','-v','error','-y','-i',str(source),'-vf',','.join(filters),'-c:v','libx264','-preset','veryfast','-crf','20','-c:a','copy',str(target)],check=True)
+              subprocess.run(['ffmpeg','-v','error','-i',str(target),'-f','null','-'],check=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ai-security-motion-review
+          path: motion/*.mp4
