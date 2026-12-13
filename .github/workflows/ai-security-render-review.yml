@@ -1,0 +1,98 @@
+name: AI documentary montage review
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/ai-security-render-review.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ai-security-ema-expanded-review
+          run-id: 49093848412
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: audio
+      - uses: actions/download-artifact@v4
+        with:
+          name: ai-security-real-footage
+          run-id: 49097605565
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: footage
+      - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
+      - run: |
+          python - <<'PY'
+          import pathlib as P,zipfile,subprocess as S,json
+          from pathlib import Path
+          out=Path('review');out.mkdir()
+          img=Path('images');img.mkdir()
+          with zipfile.ZipFile('ai-montaj-gorseller.zip') as z:
+              for n in z.namelist():
+                  if n.lower().endswith('.jpg'):
+                      (img/Path(n).name).write_bytes(z.read(n))
+          def run(*args): S.run(['ffmpeg','-hide_banner','-loglevel','error','-y',*map(str,args)],check=True)
+          def duration(p): return float(S.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','default=nw=1:nk=1',str(p)]))
+          sources=sorted(Path('footage').glob('*.webm'))
+          assert sources
+          logo=next(Path('audio').rglob('logo.png'))
+          def clip(p,d,w,h,output,real=False,offset=0):
+              base=f'scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},setsar=1'
+              if real:
+                  args=['-ss',str(offset),'-i',p]
+                  filt=base+',fps=30'
+              else:
+                  args=['-loop','1','-i',p]
+                  filt=f'scale={w*2}:{h*2}:force_original_aspect_ratio=increase,crop={w*2}:{h*2},zoompan=z=1.02+0.00012*on:x=iw/2-iw/zoom/2:y=ih/2-ih/zoom/2:d=1:s={w}x{h}:fps=30,setsar=1'
+              run(*args,'-i',logo,'-filter_complex_threads','2','-filter_complex',f'[0:v]{filt}[v];[1:v]scale={int(w*.10)}:-1[l];[v][l]overlay=W-w-24:24','-t',d,'-an','-c:v','libx264','-threads','3','-preset','veryfast','-crf','22','-pix_fmt','yuv420p',output)
+          def concat(parts,target):
+              f=target.with_suffix('.txt');f.write_text(''.join("file '"+str(p.resolve())+"'\n" for p in parts))
+              run('-f','concat','-safe','0','-i',f,'-c','copy',target)
+          def build(short=False):
+              w,h=(1080,1920) if short else (1920,1080)
+              count=4 if short else 24
+              window=15 if short else 30
+              parts=[]
+              for i in range(1,count+1):
+                  name=f'{"short" if short else "long"}-{i:02}'
+                  p=img/(name+'.jpg')
+                  use_real=i in ([2] if short else [1,3,4,10,11,12,18,22])
+                  a=out/(name+'-a.mp4')
+                  clip(p,window-(5 if use_real else 0),w,h,a)
+                  parts.append(a)
+                  if use_real:
+                      src=sources[i%len(sources)]
+                      b=out/(name+'-b.mp4')
+                      offset=min(60+i*13,max(0,duration(src)-6))
+                      clip(src,5,w,h,b,True,offset)
+                      parts.append(b)
+              silent=out/('short-silent.mp4' if short else 'long-silent.mp4')
+              concat(parts,silent)
+              if short:
+                  audio=Path('audio/short.wav')
+              else:
+                  wavs=[]
+                  for i in range(1,25):
+                      p=Path(f'audio/scene-{i:02}.wav')
+                      q=out/f'fixed-{i:02}.wav'
+                      run('-i',p,'-af',f'atempo={max(1,duration(p)/30):.6f},apad','-t','30','-ar','48000','-ac','1',q)
+                      wavs.append(q)
+                  audio=out/'long.wav';concat(wavs,audio)
+              target=out/('short-review.mp4' if short else 'long-review.mp4')
+              run('-i',silent,'-i',audio,'-map','0:v','-map','1:a','-af','apad','-t',count*window,'-c:v','copy','-c:a','aac','-b:a','192k','-movflags','+faststart',target)
+              run('-i',target,'-f','null','-')
+              print(target,duration(target))
+          build();build(True)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ai-security-montage-review
+          path: |
+            review/long-review.mp4
+            review/short-review.mp4
+            footage/credits.json
