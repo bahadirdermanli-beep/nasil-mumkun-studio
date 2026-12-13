@@ -1,0 +1,56 @@
+name: AI documentary subtitle review
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/ai-security-subtitle-review.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  subtitles:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ai-security-montage-review
+          run-id: 49103633210
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: review
+      - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - run: |
+          python - <<'PY'
+          import json,pathlib,subprocess,re,textwrap
+          d=json.loads(pathlib.Path('episodes/ai-security/editorial-expanded.json').read_text())
+          out=pathlib.Path('final-review');out.mkdir()
+          def stamp(t):
+              ms=round(t*1000);h,ms=divmod(ms,3600000);m,ms=divmod(ms,60000);s,ms=divmod(ms,1000)
+              return f'{h:02}:{m:02}:{s:02},{ms:03}'
+          def captions(text,start,length,rows):
+              words=text.split();chunks=[];current=[]
+              for word in words:
+                  if current and len(' '.join(current+[word]))>rows*2:
+                      chunks.append(' '.join(current));current=[]
+                  current.append(word)
+              if current: chunks.append(' '.join(current))
+              total=sum(len(c.split()) for c in chunks);t=start
+              for c in chunks:
+                  end=t+length*len(c.split())/total
+                  yield (t,end,textwrap.fill(c,rows))
+                  t=end
+          for short in (False,True):
+              name='short' if short else 'long'
+              items=list(captions(d['short']['narration'],0,58.14,28)) if short else [x for i,s in enumerate(d['scenes']) for x in captions(s['narration'],i*30,29.5,46)]
+              srt=out/(name+'.srt')
+              srt.write_text('\n\n'.join(f'{i}\n{stamp(a)} --> {stamp(b)}\n{c}' for i,(a,b,c) in enumerate(items,1))+'\n')
+              source=next(pathlib.Path('review').rglob(name+'-review.mp4'))
+              target=out/(name+'-subtitle-review.mp4')
+              style='FontName=DejaVu Sans,FontSize=18,Outline=2,Shadow=0,MarginV=35,Alignment=2'
+              subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-y','-i',str(source),'-vf',f"subtitles={srt}:force_style='{style}'",'-c:v','libx264','-preset','veryfast','-crf','20','-c:a','copy','-movflags','+faststart',str(target)],check=True)
+              subprocess.run(['ffmpeg','-v','error','-i',str(target),'-f','null','-'],check=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ai-security-subtitle-review
+          path: final-review
