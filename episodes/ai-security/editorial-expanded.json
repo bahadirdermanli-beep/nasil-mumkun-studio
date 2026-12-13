@@ -1,0 +1,135 @@
+{
+  "title": "Yapay Zekâ Şifreleri Kırarsa Ne Olur? İnsanlığı Bekleyen 7 Büyük Tehlike",
+  "status": "draft",
+  "scene_seconds": 30,
+  "scenes": [
+    {
+      "id": 1,
+      "title": "Açılış",
+      "narration": "Bir sabah telefonunuza bankanızdan geldiğini düşündüğünüz bir mesaj ulaşıyor. Ardından tanıdığınız birinin sesini duyuyorsunuz. Fakat ne mesaj gerçek, ne de telefondaki kişi. Yapay zekâ, dijital dünyada güven duyduğumuz işaretleri taklit edebiliyor. Peki bu teknoloji şifrelerimizi de kırabilir mi? Bugün yedi büyük riski ve bunlara karşı neler yapabileceğimizi inceleyeceğiz. Güvenliğin geleceğini anlamak için önce günlük hayatımızdaki bu görünmez savunma sistemlerine yakından bakalım."
+    },
+    {
+      "id": 2,
+      "title": "Şifreleme",
+      "narration": "Parola ile şifreleme aynı şey değildir. Parola bir hesabın kapısını açmak için kullandığımız bilgidir. Şifreleme ise verileri, doğru anahtar olmadan okunamayacak biçime dönüştüren matematiksel yöntemler bütünüdür. Bir parolanın tahmin edilmesi, modern şifreleme algoritmasının kırıldığı anlamına gelmez. Bu ayrım, yapay zekânın oluşturduğu tehlikeyi doğru değerlendirmek için son derece önemlidir. Örneğin güvenli bir bağlantı, parolanızın yanı sıra iletişim sırasında aktarılan bilgileri de korumayı amaçlar."
+    },
+    {
+      "id": 3,
+      "title": "Birinci risk: bankacılık",
+      "narration": "Bankacılık sistemleri birden fazla güvenlik katmanı kullanır. Ancak dolandırıcılar doğrudan bu katmanları aşmak yerine müşterileri kandırmaya çalışabilir. Yapay zekâ, gerçekçi mesajlar ve ikna edici konuşmalar üreterek bu girişimlerin ölçeğini artırabilir. Hesabınızda şüpheli bir işlem gördüğünüzde mesajdaki bağlantıyı değil, bankanızın resmi uygulamasını kullanın. Beklenmedik para taleplerini bağımsız bir kanaldan doğrulayın. Bir bankanın logosunu görmek, mesajın gerçekten o kurum tarafından gönderildiğini kanıtlamaz."
+    },
+    {
+      "id": 4,
+      "title": "Banka güvenliği",
+      "narration": "Bankalar da yapay zekâdan yararlanıyor. Olağan dışı para transferlerini, alışılmadık oturum açma davranışlarını ve şüpheli işlemleri tespit eden sistemler geliştiriliyor. Ancak hiçbir otomatik sistem kusursuz değildir. İşlem bildirimleri, uygun transfer limitleri ve güvenli kimlik doğrulama yöntemleri kullanıcıya ek koruma sağlar. Güvenlik, hem kurumların hem de müşterilerin birlikte uyguladığı önlemlere dayanır. Şüpheli işlemlerin erken fark edilmesi, müdahale için değerli zaman kazandırabilir."
+    },
+    {
+      "id": 5,
+      "title": "İkinci risk: kimlik hırsızlığı",
+      "narration": "İnternette bıraktığımız izler zamanla bir araya gelebilir. İsimler, fotoğraflar, telefon numaraları ve geçmişte sızdırılmış bilgiler kötü niyetli kişilerce kullanılabilir. Yapay zekâ bu bilgileri sınıflandırmayı ve kişiye özel dolandırıcılık mesajları oluşturmayı kolaylaştırabilir. Bu nedenle sosyal medyada paylaştığımız kişisel ayrıntıları gözden geçirmek, kullanılmayan hesapları kapatmak ve her hesap için farklı parola kullanmak önemlidir. Herkese açık profillerinizde hangi bilgilerin göründüğünü düzenli olarak kontrol etmek de iyi bir başlangıçtır."
+    },
+    {
+      "id": 6,
+      "title": "Parola güvenliği",
+      "narration": "İnsanların seçtiği kısa ve tahmin edilebilir parolalar önemli bir zayıflıktır. Bir hizmetten sızan parola başka bir hizmette de kullanılıyorsa risk büyür. Parola yöneticileri uzun ve benzersiz parolalar oluşturmaya yardımcı olur. Desteklenen hizmetlerde geçiş anahtarları da kimlik avına karşı güçlü bir seçenek sunar. Bir hesabın güvenliğini yalnızca hatırlaması kolay bir kelimeye bırakmamak gerekir. Uzunluk kadar benzersizlik de önemlidir; bir hesabın tehlikeye girmesi diğer hesaplarınızı etkilememelidir."
+    },
+    {
+      "id": 7,
+      "title": "Üçüncü risk: deepfake",
+      "narration": "Bir videoda gördüğünüz yüzün veya duyduğunuz sesin gerçek olduğunu nasıl anlarsınız? Üretken yapay zekâ, sentetik ses ve görüntülerin oluşturulmasını kolaylaştırıyor. Bu teknoloji sinema ve eğitim gibi alanlarda yararlı olabilir. Ancak bir yöneticinin, aile üyesinin veya kamu görevlisinin taklit edilmesi dolandırıcılık ve yanlış bilgi yayılması için kullanılabilir. Bir görüntünün ikna edici olması artık tek başına kanıt sayılmamalıdır. Özellikle önemli kararlar öncesinde kaynağı ve bağlamı mutlaka araştırmak gerekir."
+    },
+    {
+      "id": 8,
+      "title": "Ses doğrulama",
+      "narration": "Acil para isteyen bir yakınınızın sesini duymak sizi hızlı karar vermeye yöneltebilir. Böyle durumlarda görüşmeyi sonlandırıp kişiyi önceden bildiğiniz numarasından aramak güvenli bir yöntemdir. Kurumlarda da ödeme talimatlarının ikinci bir kişi tarafından doğrulanması önemlidir. Görüntüdeki küçük kusurları aramak tek başına yeterli değildir. Asıl güvence, talebin bağımsız bir kanaldan doğrulanmasıdır. Önceden belirlenmiş aile içi doğrulama yöntemleri de böyle beklenmedik durumlarda yardımcı olabilir."
+    },
+    {
+      "id": 9,
+      "title": "Dördüncü risk: mahremiyet",
+      "narration": "Yapay zekâ sistemleri büyük miktarda bilgiyi işleyebilir. Bu özellik sağlık, araştırma ve iş dünyasında faydalıdır. Ancak kişisel bilgilerin amaç dışı kullanılması mahremiyet sorunları doğurabilir. Bir uygulamaya yüklediğimiz belgelerin nasıl saklandığını, kimlerle paylaşıldığını ve hangi amaçlarla kullanıldığını anlamamız gerekir. Hassas bilgileri paylaşmadan önce hizmetin veri politikalarını incelemek önemlidir. Örneğin bir iş belgesini yüklemeden önce içindeki müşteri bilgilerinin gerçekten gerekli olup olmadığını değerlendirin."
+    },
+    {
+      "id": 10,
+      "title": "Veri koruma",
+      "narration": "Kurumların topladığı her veri aynı derecede gerekli değildir. Gereksiz bilgilerin saklanmaması, erişimin görevle sınırlanması ve kayıtların güvenli biçimde silinmesi riskleri azaltabilir. Şifreleme, erişim denetimleri ve düzenli güvenlik kontrolleri birlikte çalışmalıdır. Yapay zekâ kullanılan sistemlerde de bu temel ilkeler geçerlidir. Yeni teknolojiler eski güvenlik sorumluluklarını ortadan kaldırmaz. Veriye erişim kayıtlarının düzenli incelenmesi, yetkisiz kullanımın fark edilmesine de yardımcı olabilir."
+    },
+    {
+      "id": 11,
+      "title": "Beşinci risk: kritik altyapı",
+      "narration": "Elektrik şebekeleri, ulaşım sistemleri ve iletişim ağları günlük hayatın görünmeyen omurgasıdır. Bu sistemlerde yaşanabilecek siber olaylar yalnızca bilgisayar ekranlarını değil, gerçek dünyadaki hizmetleri de etkileyebilir. Yapay zekâ savunma ekiplerine olağan dışı durumları fark etmede yardımcı olurken kötü niyetli kişilerin bazı çalışmalarını da hızlandırabilir. Bu nedenle dayanıklılık ve insan denetimi büyük önem taşır. Bu sistemlerde güvenlik planları, fiziksel süreçlerin güvenli biçimde sürdürülmesini de kapsamalıdır."
+    },
+    {
+      "id": 12,
+      "title": "Altyapı dayanıklılığı",
+      "narration": "Kritik sistemlerin güvenliği tek bir yazılıma bırakılamaz. Ağların ayrılması, yetkilerin sınırlandırılması, düzenli güncellemeler ve bağımsız yedekler önemlidir. Bir sorun yaşandığında hizmetlerin nasıl sürdürüleceği önceden planlanmalıdır. Güvenlik ekiplerinin tatbikat yapması, teknik personelin eğitilmesi ve acil durum prosedürlerinin güncel tutulması, teknolojik gelişmeler karşısında kurumların hazırlıklı olmasını sağlar. Yedeklerin gerçekten geri yüklenebildiği de düzenli aralıklarla sınanmalıdır."
+    },
+    {
+      "id": 13,
+      "title": "Altıncı risk: sağlık ve kamu",
+      "narration": "Hastanelerde dijital sistemler hasta kayıtlarından laboratuvar sonuçlarına kadar birçok süreci destekler. Kamu kurumlarında ise vatandaşların önemli bilgileri saklanır. Bu sistemlerdeki kesintiler veya veri ihlalleri ciddi sonuçlar doğurabilir. Yapay zekâ destekli savunma araçları yararlı olsa da hassas verilerin korunması, güvenilir yedeklerin bulunması ve hizmet sürekliliği için insan gözetimi vazgeçilmezdir. Hasta bakımının devam edebilmesi için kesinti sırasında uygulanacak alternatif süreçler önceden belirlenmelidir."
+    },
+    {
+      "id": 14,
+      "title": "İnsan denetimi",
+      "narration": "Bir yapay zekâ sisteminin verdiği öneri her zaman doğru değildir. Özellikle sağlık ve kamu hizmetlerinde hatalı kararların sonuçları önemli olabilir. Bu nedenle otomatik değerlendirmelerin uzmanlar tarafından kontrol edilmesi, sistemlerin düzenli olarak test edilmesi ve hataların raporlanabilmesi gerekir. Teknoloji insan kararlarını destekleyebilir. Ancak sorumluluğun kimde olduğu ve bir hata halinde ne yapılacağı açık olmalıdır. Uzmanların gerektiğinde otomatik sistemi devre dışı bırakabilmesi de önemlidir."
+    },
+    {
+      "id": 15,
+      "title": "Yedinci risk: kuantum",
+      "narration": "Kuantum bilgisayarlar ile yapay zekâ farklı teknolojilerdir. Yeterince güçlü ve hata düzeltmeli bir kuantum bilgisayar gelecekte bazı yaygın açık anahtarlı şifreleme yöntemlerini tehdit edebilir. Bu, günümüzde bütün şifreli iletişimin okunabildiği anlamına gelmez. Araştırmacılar bu olasılığa karşı yeni matematiksel yöntemler geliştiriyor. Yapay zekâ da araştırmalara yardımcı olabilir, ancak tek başına kuantum bilgisayar değildir. Bu nedenle iki teknolojinin gelişimini ayrı ayrı değerlendirmek gerekir."
+    },
+    {
+      "id": 16,
+      "title": "Geleceğe hazırlık",
+      "narration": "Bugün şifreli olarak saklanan bazı verilerin uzun yıllar boyunca gizli kalması gerekebilir. Bu nedenle kurumlar gelecekte ortaya çıkabilecek hesaplama yeteneklerini de hesaba katıyor. Şifreleme sistemlerinin envanterini çıkarmak ve gerektiğinde algoritmaları değiştirebilecek altyapılar kurmak önemlidir. Bu hazırlık bir gecede tamamlanamaz. Donanım, yazılım ve iletişim protokollerinin uyumlu biçimde yenilenmesi gerekir. Özellikle uzun süre gizli kalması gereken kayıtların önceliklendirilmesi bu planlamanın önemli bir parçasıdır."
+    },
+    {
+      "id": 17,
+      "title": "Yeni standartlar",
+      "narration": "Amerikan Ulusal Standartlar ve Teknoloji Enstitüsü NIST, 2024 yılında kuantum sonrası kriptografi için ilk üç nihai standardını yayımladı. Bu standartlar gelecekteki kuantum saldırılarına karşı dayanıklı olması amaçlanan yöntemler sunuyor. Kurumların yeni yöntemlere geçişi planlaması gerekiyor. Yeni standartların varlığı, mevcut sistemlerin bugün topluca kırıldığı anlamına gelmiyor. Bu geçişte yeni yöntemlerin mevcut cihazlarla ve uygulamalarla uyumunun dikkatle değerlendirilmesi de gerekecektir."
+    },
+    {
+      "id": 18,
+      "title": "Savunmada yapay zekâ",
+      "narration": "Yapay zekâ yalnızca risk oluşturan bir araç değildir. Güvenlik uzmanları bu teknolojiyi büyük miktardaki olay kaydını incelemek, olağan dışı davranışları belirlemek ve güvenlik açıklarının değerlendirilmesini desteklemek için kullanabilir. Ancak otomatik uyarıların doğrulanması gerekir. En güçlü yaklaşım, uzmanların deneyimini güvenilir otomasyonla birleştiren ve düzenli olarak test edilen çok katmanlı savunmadır. Savunma ekipleri için hız kadar yanlış alarmların doğru değerlendirilmesi de önemlidir."
+    },
+    {
+      "id": 19,
+      "title": "Kişisel önlem bir",
+      "narration": "Her hesabınız için farklı ve uzun bir parola kullanın. Bunları güvenilir bir parola yöneticisinde saklayabilirsiniz. Desteklenen hizmetlerde geçiş anahtarlarını değerlendirin. Aynı parolayı farklı hesaplarda kullanmak, tek bir veri ihlalinin etkisini büyütebilir. Özellikle e-posta hesabınızı koruyun, çünkü diğer hesapların parola sıfırlama işlemleri çoğu zaman e-posta üzerinden yapılır. Hesap kurtarma seçeneklerinizi de düzenli kontrol edin. Eski telefon numaraları veya artık kullanmadığınız adresler güvenlik sorunlarına neden olabilir."
+    },
+    {
+      "id": 20,
+      "title": "Kişisel önlem iki",
+      "narration": "Çok faktörlü kimlik doğrulamayı etkinleştirin. Mümkün olduğunda kimlik avına dayanıklı doğrulama yöntemlerini tercih edin. Telefonunuza gelen doğrulama kodlarını kimseyle paylaşmayın. Beklemediğiniz bir giriş onayını kabul etmeyin. İşletim sisteminizi ve uygulamalarınızı güncel tutun. Küçük görünen bu alışkanlıklar, dijital güvenliğinizin temelini oluşturan önemli koruma katmanlarıdır. Cihazınızın ekran kilidini etkinleştirin ve uygulamaları yalnızca güvenilir kaynaklardan yükleyin. Böylece günlük kullanımda karşılaşabileceğiniz riskleri azaltabilirsiniz."
+    },
+    {
+      "id": 21,
+      "title": "Kişisel önlem üç",
+      "narration": "Bir mesaj sizi korkutuyor, acele ettiriyor veya gizli bilgi vermenizi istiyorsa dikkatli olun. Bağlantıya tıklamak yerine ilgili hizmetin resmi uygulamasını açın. Para isteyen kişiyi bağımsız bir kanaldan doğrulayın. Önemli dosyalarınızın düzenli yedeklerini alın. Şüpheli bir işlem yaşarsanız bankanızla resmi iletişim kanallarından hemen bağlantı kurun. Dolandırıcılık şüphesinde mesajları silmeden saklamak, olayın incelenmesine yardımcı olabilir. Ayrıca yakınlarınızı bilgilendirerek benzer girişimlere karşı hazırlıklı olmalarını sağlayabilirsiniz."
+    },
+    {
+      "id": 22,
+      "title": "Kurumların sorumluluğu",
+      "narration": "Güvenlik yalnızca bireylerin omuzlarına yüklenemez. Şirketlerin güvenli ürünler geliştirmesi, gereksiz veri toplamaması ve güvenlik olaylarına hızlı müdahale etmesi gerekir. Yapay zekâ sistemlerinin güvenlik testleri, erişim kontrolleri ve insan denetimi tasarım aşamasından itibaren düşünülmelidir. Kullanıcılara anlaşılır bilgi sunmak ve hataları bildirebilecekleri yollar oluşturmak da güvenin önemli parçalarıdır. Güvenlik açıklarını bildiren araştırmacılar için açık iletişim kanalları oluşturmak da kurumların savunmasını güçlendirebilir."
+    },
+    {
+      "id": 23,
+      "title": "Sonuç",
+      "narration": "Yapay zekâ çağında en büyük tehlikelerden biri, gördüğümüz ve duyduğumuz her şeye otomatik olarak güvenmektir. Ancak korkuya kapılmak yerine teknolojinin gerçek yeteneklerini anlamak daha yararlıdır. Güçlü kimlik doğrulama, güncel sistemler, bağımsız doğrulama ve güvenilir yedekler bugün uygulanabilecek önlemlerdir. Gelecekteki şifreleme risklerine karşı hazırlık ise bugünden başlamalıdır. Unutmayın, dijital güvenlik tek seferlik bir işlem değil, sürekli güncellenmesi gereken bir alışkanlıklar bütünüdür."
+    },
+    {
+      "id": 24,
+      "title": "Kapanış",
+      "narration": "Teknoloji geliştikçe güvenlik yöntemleri de gelişiyor. Önemli olan, bu değişimi doğru bilgiyle takip etmek. Sizce yapay zekâ çağında en büyük dijital güvenlik riski nedir? Yorumlarda görüşlerinizi paylaşın. Bilim ve mühendisliğin bilinmeyen yönlerini keşfetmek için Keşif Mekaniği kanalına abone olun. Bu bölümün sponsoru Kartvizit Marketim. Profesyonel kartvizit ve baskı çözümleri için kartvizitmarketim.com adresini ziyaret edebilirsiniz. "
+    }
+  ],
+  "short": {
+    "scene_seconds": 15,
+    "narration": "Telefonunuza bankanızdan geldiğini düşündüğünüz bir mesaj ulaşıyor. Üstelik sizi arayan kişi tanıdığınız birinin sesiyle konuşuyor. Peki yapay zekâ banka hesabınızı ele geçirebilir mi? Yapay zekâ dolandırıcıların daha inandırıcı sahte mesajlar ve sesler oluşturmasını kolaylaştırıyor. Ancak bu, modern banka şifrelemesinin kırıldığı anlamına gelmiyor. Asıl risk, sizi kandırarak güvenlik bilgilerinizi paylaşmaya ikna etmeleri. Bir mesajda hesabınızın kapatılacağı yazıyorsa acele etmeyin. Mesajdaki bağlantıya tıklamak yerine bankanızın resmi uygulamasını açın. Her hesabınızda farklı ve uzun parolalar kullanın. Çok faktörlü kimlik doğrulamayı etkinleştirin. Telefonunuza gelen doğrulama kodlarını hiç kimseyle paylaşmayın. Bir yakınınız acil para istiyorsa onu bildiğiniz numarasından tekrar arayın. Şüpheli bir işlem fark ederseniz bankanızla resmi kanallardan iletişim kurun. Dijital dünyada güvenliğin en önemli adımlarından biri, bilgiyi bağımsız bir kaynaktan doğrulamaktır. Keşif Mekaniği'ni takip edin."
+  },
+  "sources": [
+    "https://csrc.nist.gov/projects/post-quantum-cryptography"
+  ],
+  "publish": false
+}
