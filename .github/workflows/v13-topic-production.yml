@@ -65,6 +65,8 @@ jobs:
         run: python studio/narration_engine.py build/brief/storyboard.json build/audio
       - name: Render
         run: python studio/cinema_engine.py build/manifest.json build/assets build/audio build/render
+      - name: Package logo captions sponsor and Shorts
+        run: python studio/package_episode.py build
       - name: Quality gate
         run: python studio/quality_engine.py build/render/video.mp4 build/qc.json
       - name: Generate thumbnail
@@ -93,4 +95,7 @@ jobs:
             build/render/thumbnail.jpg
             build/render/thumbnail-candidates/
             build/qc.json
+            build/render/description.txt
+            build/render/captions.srt
+            build/short/
           if-no-files-found: ignore
