@@ -10,6 +10,7 @@ on:
       - 'studio/production-request.json'
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: v13-topic-production
   cancel-in-progress: false
@@ -26,7 +27,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Restore successful pilot script
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[resume-dam]')
+        uses: actions/download-artifact@v4
+        with:
+          name: v13-topic-review
+          run-id: 49797508335
+          github-token: ${{ github.token }}
+          path: build
       - name: Research and script
+        if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[resume-dam]')
         run: |
           set -euo pipefail
           mkdir -p build
@@ -38,6 +48,8 @@ jobs:
           python studio/research_engine.py "$topic" build/research.json
           python studio/ai_director.py "$topic" build/research.json build/episode.json
           python studio/episode_brief.py build/episode.json build/brief
+      - name: Validate restored script
+        run: python studio/episode_brief.py build/episode.json build/brief
       - name: Acquire visuals
         run: python studio/commons_assets.py build/brief/storyboard.json build/assets build/manifest.json
       - name: Install production dependencies
