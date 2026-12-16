@@ -1,0 +1,41 @@
+name: V14 Final Audio and Visual Diagnostics
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/v14-qc-repair.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: v14-dam-review
+          run-id: 49831804787
+          github-token: ${{ github.token }}
+          path: build
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Correct final audio
+        run: |
+          ffmpeg -v error -y -i build/render/video.mp4 -map 0:v -map 0:a -c:v copy -af 'loudnorm=I=-16:TP=-3:LRA=11' -c:a aac -b:a 192k -ar 48000 -movflags +faststart build/render/repaired.mp4
+          mv build/render/repaired.mp4 build/render/video.mp4
+          ffmpeg -hide_banner -i build/render/video.mp4 -an -vf 'freezedetect=n=-60dB:d=3' -f null - 2> build/freeze.log
+          grep -E 'freeze_(start|end|duration)' build/freeze.log > build/freeze-intervals.txt || true
+          cat build/freeze-intervals.txt
+      - name: Quality gate
+        run: python studio/quality_engine.py build/render/video.mp4 build/qc.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v14-audio-repaired-review
+          path: |
+            build/render/video.mp4
+            build/render/description.txt
+            build/render/captions.srt
+            build/shot-plan.json
+            build/freeze-intervals.txt
+            build/qc.json
