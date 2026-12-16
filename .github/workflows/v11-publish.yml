@@ -1,0 +1,98 @@
+name: V11 verified documentary publish
+on:
+  workflow_dispatch:
+    inputs:
+      render_run_id:
+        description: Successful final render run ID
+        required: true
+        type: string
+      artifact_name:
+        description: Artifact containing video.mp4 and description.txt
+        required: true
+        type: string
+      title:
+        description: Approved unique video title
+        required: true
+        type: string
+      topic:
+        description: Video topic
+        required: true
+        type: string
+      cover_text:
+        description: Turkish cover headline (1–5 words)
+        required: true
+        type: string
+      qc_run_id:
+        description: Successful quality-control run ID
+        required: true
+        type: string
+      publish:
+        description: Publish publicly after approved QC (false = private)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: v11-youtube-publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify render and QC runs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RENDER_RUN: ${{ inputs.render_run_id }}
+          QC_RUN: ${{ inputs.qc_run_id }}
+        run: |
+          set -euo pipefail
+          for id in "$RENDER_RUN" "$QC_RUN"; do
+            [[ "$id" =~ ^[0-9]+$ ]]
+            test "$(gh run view "$id" --json conclusion --jq .conclusion)" = success
+          done
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.artifact_name }}
+          run-id: ${{ inputs.render_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: publish
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+          pip install google-api-python-client google-auth
+      - name: Generate and validate cover
+        env:
+          THUMBNAIL_TEXT: ${{ inputs.cover_text }}
+        run: |
+          PYTHONPATH=studio python - <<'PY'
+          import os
+          from pathlib import Path
+          from thumbnail_v11 import generate
+          root=Path("publish")
+          assert (root/"video.mp4").is_file()
+          assert (root/"description.txt").is_file()
+          generate(root/"video.mp4", root, os.environ["THUMBNAIL_TEXT"])
+          PY
+          test "$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 publish/thumbnail.jpg)" = "1280,720"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v11-thumbnail-review
+          path: |
+            publish/thumbnail.jpg
+            publish/thumbnail-candidates/
+      - name: Upload video and thumbnail
+        env:
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+          VIDEO_ROOT: publish
+          VIDEO_FILE: video.mp4
+          VIDEO_TITLE: ${{ inputs.title }}
+          VIDEO_TOPIC: ${{ inputs.topic }}
+          YOUTUBE_PRIVACY: ${{ inputs.publish && 'public' || 'private' }}
+          PAID_PROMOTION: "true"
+          AUTO_THUMBNAIL: "true"
+          REQUIRE_THUMBNAIL: "true"
+          THUMBNAIL_TEXT: ${{ inputs.cover_text }}
+        run: python studio/upload_youtube.py
