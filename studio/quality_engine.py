@@ -5,7 +5,7 @@ import re
 import subprocess
 from pathlib import Path
 
-def check(video, report):
+def check(video, report, vertical=False):
     video=Path(video)
     report=Path(report)
     errors=[]
@@ -15,8 +15,12 @@ def check(video, report):
     streams=probe["streams"]
     v=next((s for s in streams if s["codec_type"]=="video"),{})
     a=next((s for s in streams if s["codec_type"]=="audio"),{})
-    if not 240<=seconds<=360: errors.append("Duration outside 4–6 minutes")
-    if (v.get("width"),v.get("height"))!=(1920,1080): errors.append("Expected Full HD")
+    if vertical:
+        if not 20<=seconds<=35: errors.append("Short duration outside 20–35 seconds")
+        if (v.get("width"),v.get("height"))!=(1080,1920): errors.append("Expected vertical Full HD")
+    else:
+        if not 240<=seconds<=360: errors.append("Duration outside 4–6 minutes")
+        if (v.get("width"),v.get("height"))!=(1920,1080): errors.append("Expected Full HD")
     if not a: errors.append("Missing audio")
     def scan(args):
         p=subprocess.run(["ffmpeg","-nostdin","-hide_banner","-i",str(video),*args,"-f","null","-"],capture_output=True,text=True)
@@ -48,5 +52,6 @@ if __name__=="__main__":
     p=argparse.ArgumentParser()
     p.add_argument("video")
     p.add_argument("report")
+    p.add_argument("--vertical",action="store_true")
     a=p.parse_args()
-    check(a.video,a.report)
+    check(a.video,a.report,a.vertical)
