@@ -1,0 +1,19 @@
+name: V13 safety tests
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'studio/autonomous_runner.py'
+      - 'studio/test_autonomous_runner.py'
+      - '.github/workflows/v13-tests.yml'
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s studio -p test_autonomous_runner.py -v
