@@ -4,6 +4,19 @@ from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
 from googleapiclient.errors import HttpError
 
+def upload_thumbnail(youtube, root, video_id):
+    cover = root / "thumbnail.jpg"
+    if not cover.is_file():
+        if os.environ.get("REQUIRE_THUMBNAIL") == "true":
+            raise RuntimeError("Required thumbnail missing")
+        return
+    if not 0 < cover.stat().st_size < 2 * 1024 * 1024:
+        raise RuntimeError("Thumbnail must be below 2 MiB")
+    response = youtube.thumbnails().set(videoId=video_id, media_body=MediaFileUpload(str(cover), mimetype="image/jpeg")).execute(num_retries=3)
+    if not response.get("items"):
+        raise RuntimeError("Thumbnail upload not confirmed")
+    print("Thumbnail confirmed for:", video_id)
+
 def main():
     creds=Credentials.from_authorized_user_info(json.loads(os.environ["YOUTUBE_TOKEN_JSON"]))
     youtube=build("youtube","v3",credentials=creds,cache_discovery=False)
@@ -20,12 +33,15 @@ def main():
     title=os.environ.get("VIDEO_TITLE","Marmaray Tüneline Neden Su Girmiyor? | Keşif Mekaniği")
     sponsored=os.environ.get("PAID_PROMOTION")=="true"
     if sponsored and not description.strip().endswith("https://www.kartvizitmarketim.com/"): raise RuntimeError("Missing sponsor footer")
+    if os.environ.get("REQUIRE_THUMBNAIL") == "true" and not (root/"thumbnail.jpg").is_file():
+        raise RuntimeError("Required thumbnail missing before video upload")
     token=None
     while True:
         page=youtube.playlistItems().list(part="snippet",playlistId=playlist,maxResults=50,pageToken=token).execute()
         for item in page.get("items",[]):
             if item["snippet"]["title"]==title:
                 print("Existing upload: https://www.youtube.com/watch?v="+item["snippet"]["resourceId"]["videoId"])
+                upload_thumbnail(youtube, root, item["snippet"]["resourceId"]["videoId"])
                 return
         token=page.get("nextPageToken")
         if not token: break
@@ -36,10 +52,5 @@ def main():
         if progress: print("Upload:",round(progress.progress()*100),"%")
     print("Uploaded: https://www.youtube.com/watch?v="+result["id"])
     print("Returned privacy:",result.get("status",{}).get("privacyStatus","unknown"))
-    if (root/"thumbnail.jpg").exists() and os.environ.get("VIDEO_FILE")=="fuel-jettison.mp4":
-        try:
-            youtube.thumbnails().set(videoId=result["id"],media_body=MediaFileUpload(str(root/"thumbnail.jpg"),mimetype="image/jpeg")).execute()
-        except HttpError as exc:
-            if exc.resp.status != 403: raise
-            print("WARNING: custom thumbnail permission unavailable; video already uploaded.")
+    upload_thumbnail(youtube, root, result["id"])
 if __name__=="__main__": main()
