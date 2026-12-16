@@ -32,7 +32,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: v13-topic-review
-          run-id: 49797508335
+          run-id: 49802385995
           github-token: ${{ github.token }}
           path: build
       - name: Research and script
@@ -58,11 +58,17 @@ jobs:
           pip install ema-lightning==1.1.2
           pip install 'diffusers==0.32.2' 'transformers==4.48.3' 'accelerate==1.3.0' pillow safetensors
       - name: Generate AI scene illustrations
+        if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[resume-dam]')
         run: python studio/ai_visuals.py build/brief/storyboard.json build/assets build/manifest.json
       - name: Validate visuals
         run: python studio/visual_engine.py build/brief/storyboard.json build/manifest.json build/assets
       - name: Narrate
-        run: python studio/narration_engine.py build/brief/storyboard.json build/audio
+        run: |
+          if [ -f build/audio/narration_report.json ]; then
+            python studio/expand_narration.py build
+          else
+            python studio/narration_engine.py build/brief/storyboard.json build/audio
+          fi
       - name: Render
         run: python studio/cinema_engine.py build/manifest.json build/assets build/audio build/render
       - name: Package logo captions sponsor and Shorts
