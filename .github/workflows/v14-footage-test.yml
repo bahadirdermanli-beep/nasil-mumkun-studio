@@ -1,0 +1,25 @@
+name: V14 Footage Test
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/v14-footage-test.yml'
+      - 'studio/v14_footage.py'
+permissions:
+  contents: read
+jobs:
+  footage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python studio/v14_footage.py footage
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: footage-diagnostics
+          path: footage/
+          if-no-files-found: warn
