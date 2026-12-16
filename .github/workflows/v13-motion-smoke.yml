@@ -1,0 +1,30 @@
+name: V13 Physics Smoke Test
+on:
+  push:
+    paths:
+      - '.github/workflows/v13-motion-smoke.yml'
+      - 'studio/motion_engine.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          pip install numpy matplotlib
+      - run: |
+          python studio/motion_engine.py build/dam-pressure.mp4 --depth 60 --seconds 8
+          ffprobe -v error -show_format -show_streams build/dam-pressure.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dam-pressure-pilot
+          path: build/dam-pressure.mp4
+          if-no-files-found: error
