@@ -11,10 +11,12 @@ def package(root):
     render=root/"render"
     # Avoid applying branding or shifting captions twice on a completed package.
     from brand_intro import BRAND_TAG
+    from final_audio import master
     existing=json.loads(subprocess.check_output(["ffprobe","-v","error","-show_format","-of","json",str(render/"video.mp4")],text=True))
     if existing["format"].get("tags",{}).get("comment")==BRAND_TAG:
         if not all(p.exists() for p in (render/"captions.srt",render/"description.txt",root/"short/video.mp4",root/"short/description.txt")):
             raise RuntimeError("Incomplete branded package; restore unbranded render before retry")
+        master(render/"video.mp4");master(root/"short/video.mp4")
         return
     episode=json.loads((root/"episode.json").read_text())
     scenes=json.loads((root/"brief/storyboard.json").read_text())
@@ -47,5 +49,7 @@ def package(root):
     footer="\n\n🎬 Video Sponsoru: Kartvizit Marketim\nProfesyonel kartvizit tasarımları ve premium baskı çözümleri için: https://www.kartvizitmarketim.com/"
     for folder in (render,short):
         (folder/"description.txt").write_text(description[:5000-len(footer)]+footer,encoding="utf-8")
+    report=[master(render/"video.mp4"),master(short/"video.mp4")]
+    (root/"audio-final.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("root");package(p.parse_args().root)
