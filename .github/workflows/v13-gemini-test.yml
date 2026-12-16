@@ -35,7 +35,7 @@ jobs:
                   raise SystemExit(1)
           models=call("models").get("models",[])
           available=[m["name"] for m in models if "generateContent" in m.get("supportedGenerationMethods",[])]
-          model=next((m for m in ("models/gemini-2.5-flash","models/gemini-2.5-flash-lite") if m in available),None)
+          model=next((m for m in ("models/gemini-3.5-flash-lite",) if m in available),None)
           if not model:
               print("No configured Flash model available")
               raise SystemExit(1)
