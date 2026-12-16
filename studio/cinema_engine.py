@@ -7,6 +7,23 @@ from pathlib import Path
 def ff(*args):
     subprocess.run(["ffmpeg","-nostdin","-v","error","-y",*map(str,args)],check=True)
 
+def smooth_camera(visual, narration, seconds, clip):
+    from PIL import Image, ImageOps
+    import math
+    original=ImageOps.fit(Image.open(visual).convert("RGB"),(1920,1080),Image.Resampling.LANCZOS)
+    count=math.ceil(seconds*30)
+    cmd=["ffmpeg","-nostdin","-v","error","-y","-f","rawvideo","-pix_fmt","rgb24","-s","1920x1080","-r","30","-i","-","-i",str(narration),"-map","0:v","-map","1:a","-af","loudnorm=I=-16:TP=-1.5:LRA=11","-t",str(seconds),"-c:v","libx264","-preset","veryfast","-crf","20","-pix_fmt","yuv420p","-c:a","aac","-ar","48000","-ac","2",str(clip)]
+    proc=subprocess.Popen(cmd,stdin=subprocess.PIPE)
+    try:
+        for frame in range(count):
+            p=frame/max(1,count-1)
+            inv=1/(1+.045*p*p*(3-2*p))
+            im=original.transform((1920,1080),Image.Transform.AFFINE,(inv,0,960*(1-inv),0,inv,540*(1-inv)),resample=Image.Resampling.BICUBIC)
+            proc.stdin.write(im.tobytes())
+    finally:
+        proc.stdin.close()
+        if proc.wait(): raise RuntimeError("Subpixel camera render failed")
+
 def render(manifest, assets, audio, output):
     assets=Path(assets).resolve()
     audio=Path(audio).resolve()
@@ -30,8 +47,9 @@ def render(manifest, assets, audio, output):
         clip=output/f"scene-{index:03d}.mp4"
         still=visual.suffix.lower() in {".jpg",".jpeg",".png",".webp"}
         if still:
-            inputs=["-loop","1","-framerate","30","-i",visual]
-            vf="scale=3840:2160:force_original_aspect_ratio=increase,crop=3840:2160,zoompan=z='min(1.08,1+on*0.00012)':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=1:s=1920x1080:fps=30"
+            smooth_camera(visual,narration,seconds,clip)
+            clips.append(clip)
+            continue
         else:
             inputs=["-stream_loop","-1","-i",visual]
             vf="scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2,fps=30"
