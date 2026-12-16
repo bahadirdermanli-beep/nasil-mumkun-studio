@@ -1,0 +1,66 @@
+name: V13 Master Production
+on:
+  workflow_dispatch:
+    inputs:
+      episode:
+        description: Episode folder name under episodes
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: v13-master-${{ inputs.episode }}
+  cancel-in-progress: false
+jobs:
+  production:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      EPISODE: ${{ inputs.episode }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validate prepared episode
+        run: |
+          set -euo pipefail
+          [[ "$EPISODE" =~ ^[a-zA-Z0-9_-]+$ ]]
+          test -f "episodes/$EPISODE/brief.json"
+          test -f "episodes/$EPISODE/visual_manifest.json"
+          python studio/episode_brief.py "episodes/$EPISODE/brief.json" build/brief
+      - name: Install production dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install ema-lightning==1.1.2
+      - name: Validate visuals
+        run: |
+          python studio/visual_engine.py build/brief/storyboard.json "episodes/$EPISODE/visual_manifest.json" "episodes/$EPISODE/assets"
+      - name: Generate narration
+        run: python studio/narration_engine.py build/brief/storyboard.json build/audio
+      - name: Render documentary
+        run: |
+          python studio/cinema_engine.py "episodes/$EPISODE/visual_manifest.json" "episodes/$EPISODE/assets" build/audio build/render
+      - name: Technical quality gate
+        run: python studio/quality_engine.py build/render/video.mp4 build/qc.json
+      - name: Package review output
+        run: |
+          mkdir -p review
+          cp build/render/video.mp4 build/qc.json review/
+          cp build/brief/*.json review/
+          cp "episodes/$EPISODE/assets/visual_credits.json" review/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v13-review-${{ inputs.episode }}
+          path: review/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v13-diagnostics-${{ inputs.episode }}
+          path: |
+            build/qc.json
+            build/audio/narration_report.json
+          if-no-files-found: ignore
