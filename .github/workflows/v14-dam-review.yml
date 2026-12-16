@@ -43,6 +43,15 @@ jobs:
         run: python studio/narration_engine.py build/brief/storyboard.json build/audio
       - name: Multi-shot plan
         run: python studio/v14_shot_plan.py build
+      - name: Renderer smoke test
+        env:
+          PYTHONPATH: studio
+        run: |
+          python - <<'PY'
+          from v14_edit import still
+          still("build/assets/ai-scene-000.jpg","/tmp/v14-smoke.mp4",{"seconds":0.5,"scene":0},False)
+          still("build/assets/ai-scene-011.jpg","/tmp/v14-detail.mp4",{"seconds":0.5,"scene":11},True)
+          PY
       - name: Render
         run: python studio/v14_edit.py build
       - name: Add credits and branding
