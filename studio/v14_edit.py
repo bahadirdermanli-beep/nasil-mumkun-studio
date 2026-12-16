@@ -11,13 +11,13 @@ def still(path,out,s,detail):
     fnt=ImageFont.truetype(FONT+"-Bold.ttf",34);small=ImageFont.truetype(FONT+".ttf",23)
     for f in range(count):
         p=f/max(1,count-1);z=(1.22 if detail else 1)+.045*p*p*(3-2*p);inv=1/z
-        im=original.transform((1920,1080),Image.Transform.AFFINE,(inv,0,960*(1-inv),0,540*(1-inv)),resample=Image.Resampling.BICUBIC)
+        im=original.transform((1920,1080),Image.Transform.AFFINE,(inv,0,960*(1-inv),0,inv,540*(1-inv)),resample=Image.Resampling.BICUBIC)
         layer=Image.new("RGBA",im.size);d=ImageDraw.Draw(layer)
         a=int(230*min(1,f/12,(count-f)/12))
         d.rounded_rectangle((45,820,940,1005),22,fill=(5,24,42,a),outline=(55,195,210,a),width=2)
         d.text((75,850),LABELS[s["scene"]],font=fnt,fill=(240,250,255,a))
         d.text((75,920),"Temsili yapay zekâ illüstrasyonu",font=small,fill=(170,220,230,a))
-        d.rectangle((75,974,75+800*p,981),fill=(55,220,235,a))
+        d.rectangle((75,974,int(75+800*p),981),fill=(55,220,235,a))
         if s["scene"]==11:
             d.rounded_rectangle((1100,880,1850,980),20,fill=(5,24,42,a),outline=(55,195,210,a),width=2)
             d.text((1475,930),"ABONE OL • BEĞEN • HYPE",font=fnt,anchor="mm",fill=(255,255,255,a))
