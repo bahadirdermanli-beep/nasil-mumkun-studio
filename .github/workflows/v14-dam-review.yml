@@ -30,8 +30,13 @@ jobs:
           sudo apt-get install -y ffmpeg fonts-dejavu-core
           pip install torch --index-url https://download.pytorch.org/whl/cpu
           pip install ema-lightning==1.1.2 pillow
-      - name: Acquire licensed footage
-        run: python studio/v14_footage.py build/footage
+      - name: Restore verified archival footage
+        uses: actions/download-artifact@v4
+        with:
+          name: footage-diagnostics
+          run-id: 49825570366
+          github-token: ${{ github.token }}
+          path: build/footage
       - name: Technical animations
         run: python studio/v14_dam_motion.py build/motion
       - name: Narration
