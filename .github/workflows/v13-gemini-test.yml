@@ -1,0 +1,45 @@
+name: V13 Gemini API Test
+on:
+  push:
+    paths:
+      - '.github/workflows/v13-gemini-test.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+    steps:
+      - run: |
+          python3 - <<'PY'
+          import os,json,urllib.request,urllib.error
+          key=os.environ["GEMINI_API_KEY"]
+          assert key,"Missing Gemini key"
+          base="https://generativelanguage.googleapis.com/v1beta/"
+          def call(path,body=None):
+              req=urllib.request.Request(base+path,data=json.dumps(body).encode() if body else None,headers={"x-goog-api-key":key,"Content-Type":"application/json"})
+              try:
+                  with urllib.request.urlopen(req,timeout=60) as r:
+                      return json.load(r)
+              except urllib.error.HTTPError as e:
+                  print("HTTP status:",e.code)
+                  try:
+                      print("API status:",json.load(e).get("error",{}).get("status"))
+                  except Exception:
+                      print("Non-JSON response")
+                  raise SystemExit(1)
+          models=call("models").get("models",[])
+          available=[m["name"] for m in models if "generateContent" in m.get("supportedGenerationMethods",[])]
+          model=next((m for m in ("models/gemini-2.5-flash-lite","models/gemini-2.5-flash") if m in available),None)
+          if not model:
+              print("No configured Flash model available")
+              raise SystemExit(1)
+          print("Selected:",model)
+          result=call(model+":generateContent",{"contents":[{"parts":[{"text":"Return JSON with status equal to ok."}]}],"generationConfig":{"responseMimeType":"application/json","maxOutputTokens":512}})
+          text=result["candidates"][0]["content"]["parts"][0]["text"]
+          assert json.loads(text)["status"]=="ok"
+          print("Gemini structured output test passed")
+          PY
