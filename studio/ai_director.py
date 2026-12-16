@@ -2,6 +2,7 @@
 import argparse
 import json
 import os
+import time
 import urllib.request
 import urllib.error
 from pathlib import Path
@@ -20,11 +21,17 @@ def generate(topic, sources):
     body={"contents":[{"parts":[{"text":json.dumps(prompt,ensure_ascii=False)}]}],"generationConfig":{"responseMimeType":"application/json","maxOutputTokens":8192}}
     body["generationConfig"]["responseSchema"]={"type":"OBJECT","required":["title","hook","scenes"],"properties":{"title":{"type":"STRING"},"hook":{"type":"STRING"},"scenes":{"type":"ARRAY","items":{"type":"OBJECT","required":["narration","visual","visual_search","seconds","source_indices"],"properties":{"narration":{"type":"STRING"},"visual":{"type":"STRING"},"visual_search":{"type":"STRING"},"seconds":{"type":"INTEGER"},"source_indices":{"type":"ARRAY","items":{"type":"INTEGER"}}}}}}}
     req=urllib.request.Request("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",data=json.dumps(body).encode(),headers={"x-goog-api-key":key,"Content-Type":"application/json"})
-    try:
-        with urllib.request.urlopen(req,timeout=120) as response:
-            result=json.load(response)
-    except urllib.error.HTTPError as exc:
-        raise RuntimeError(f"Gemini HTTP {exc.code}; request retained, no paid fallback") from None
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(req,timeout=120) as response:
+                result=json.load(response)
+            break
+        except urllib.error.HTTPError as exc:
+            if exc.code not in (500,502,503,504) or attempt==3:
+                raise RuntimeError(f"Gemini HTTP {exc.code}; no paid fallback") from None
+            delay=(30,60,120)[attempt]
+            print(f"Temporary Gemini HTTP {exc.code}; retry in {delay}s",flush=True)
+            time.sleep(delay)
     draft=json.loads("".join(p["text"] for p in result["candidates"][0]["content"]["parts"] if "text" in p and not p.get("thought")))
     draft["sources"]=sources
     return draft
