@@ -65,7 +65,7 @@ jobs:
       - name: Narrate
         run: |
           if [ -f build/audio/narration_report.json ]; then
-            python studio/expand_narration.py build
+            python studio/dam_recovery.py build
           else
             python studio/narration_engine.py build/brief/storyboard.json build/audio
           fi
