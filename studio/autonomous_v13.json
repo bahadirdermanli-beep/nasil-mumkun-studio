@@ -1,0 +1,72 @@
+{
+  "version": "13.0",
+  "mode": "autonomous",
+  "language": "tr",
+  "channel_id": "UChAIL8nxiUg3VlXapF8m4CQ",
+  "schedule": {
+    "long_days": [
+      "Monday",
+      "Wednesday",
+      "Friday"
+    ],
+    "shorts": "daily"
+  },
+  "quality": {
+    "long_seconds": [
+      240,
+      360
+    ],
+    "short_seconds": [
+      20,
+      35
+    ],
+    "thumbnail": [
+      1280,
+      720
+    ],
+    "thumbnail_max_bytes": 2000000,
+    "hook_seconds": 5,
+    "require_verified_sources": true,
+    "require_license_records": true,
+    "require_qc": true
+  },
+  "stages": [
+    "research",
+    "script",
+    "assets",
+    "narration",
+    "animation",
+    "render",
+    "qc",
+    "thumbnail",
+    "publish",
+    "analytics"
+  ],
+  "analytics": {
+    "review_hours": [
+      24,
+      72,
+      168
+    ],
+    "metrics": [
+      "impressions",
+      "ctr",
+      "average_view_duration",
+      "retention_30s",
+      "shorts_viewed_ratio"
+    ]
+  },
+  "cinematic": {
+    "preserve_v9_motion": true,
+    "narration": "EMA",
+    "technical_animation": true,
+    "original_scene_assets": true
+  },
+  "safety": {
+    "default_privacy": "private",
+    "retry_limit": 2,
+    "paid_api_budget_usd": 0,
+    "never_bypass_required_approval": true
+  },
+  "sponsor": "🎬 Video Sponsoru: Kartvizit Marketim\nProfesyonel kartvizit tasarımları ve premium baskı çözümleri için: https://www.kartvizitmarketim.com/"
+}
