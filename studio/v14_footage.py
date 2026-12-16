@@ -18,6 +18,7 @@ def main(root):
             info=page.get("imageinfo",[{}])[0];meta=info.get("extmetadata",{})
             def field(k):return html.unescape(re.sub("<[^>]+>","",meta.get(k,{}).get("value",""))).strip()
             license=field("LicenseShortName");url=field("LicenseUrl").replace("http://creativecommons.org/","https://creativecommons.org/")
+            print("candidate",page["title"],license,url,info.get("mime"),info.get("size"),flush=True)
             if license not in {"CC BY 4.0","CC BY 3.0","CC BY 2.0","CC BY 2.5","CC0","CC0 1.0"} or not url.startswith("https://creativecommons.org/") or not field("Artist"):continue
             if info.get("mime") not in {"video/webm","video/ogg","application/ogg","video/mp4"} or info.get("size",0)>180000000:continue
             raw=root/"download.tmp";out=root/f"footage-{len(records)}.mp4"
@@ -26,10 +27,12 @@ def main(root):
                 subprocess.run(["ffmpeg","-v","error","-y","-i",str(raw),"-t","12","-an","-vf","scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,fps=30","-c:v","libx264","-pix_fmt","yuv420p",str(out)],check=True)
                 duration=float(subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration","-of","csv=p=0",str(out)]))
                 if duration<5:continue
-            except (OSError,ValueError,subprocess.CalledProcessError):continue
+            except (OSError,ValueError,subprocess.CalledProcessError) as exc:
+                print("Rejected download",page["title"],str(exc),flush=True);continue
             finally:raw.unlink(missing_ok=True)
             records.append({"file":out.name,"query":query,"title":page["title"],"creator":field("Artist"),"license":license,"license_url":url,"source_url":info["descriptionurl"],"changes":"Kısaltıldı, yeniden kadrajlandı, sesi kaldırıldı","sha256":hashlib.sha256(out.read_bytes()).hexdigest(),"seconds":duration})
-            used.add(page["pageid"]);break
+            used.add(page["pageid"])
+            if len(records)>=4:break
         if len(records)>=4:break
         (root/"credits.json").write_text(json.dumps(records,ensure_ascii=False,indent=2))
     (root/"credits.json").write_text(json.dumps(records,ensure_ascii=False,indent=2))
