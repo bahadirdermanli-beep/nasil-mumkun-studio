@@ -1,0 +1,70 @@
+name: V13 Topic Production
+on:
+  workflow_dispatch:
+    inputs:
+      topic:
+        required: true
+        type: string
+  push:
+    paths:
+      - 'studio/production-request.json'
+permissions:
+  contents: read
+concurrency:
+  group: v13-topic-production
+  cancel-in-progress: false
+jobs:
+  production:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      INPUT_TOPIC: ${{ inputs.topic }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GEMINI_FREE_PLAN_CONFIRMED: ${{ vars.GEMINI_FREE_PLAN_CONFIRMED }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Research and script
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          topic="$INPUT_TOPIC"
+          if [ -z "$topic" ]; then
+            topic="$(python -c 'import json; print(json.load(open("studio/production-request.json"))["topic"])')"
+          fi
+          test -n "$topic"
+          python studio/research_engine.py "$topic" build/research.json
+          python studio/ai_director.py "$topic" build/research.json build/episode.json
+          python studio/episode_brief.py build/episode.json build/brief
+      - name: Acquire visuals
+        run: python studio/commons_assets.py build/brief/storyboard.json build/assets build/manifest.json
+      - name: Install production dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install ema-lightning==1.1.2
+      - name: Validate visuals
+        run: python studio/visual_engine.py build/brief/storyboard.json build/manifest.json build/assets
+      - name: Narrate
+        run: python studio/narration_engine.py build/brief/storyboard.json build/audio
+      - name: Render
+        run: python studio/cinema_engine.py build/manifest.json build/assets build/audio build/render
+      - name: Quality gate
+        run: python studio/quality_engine.py build/render/video.mp4 build/qc.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v13-topic-review
+          path: |
+            build/research.json
+            build/episode.json
+            build/brief/
+            build/manifest.json
+            build/assets/visual_credits.json
+            build/audio/narration_report.json
+            build/render/video.mp4
+            build/qc.json
+          if-no-files-found: ignore
