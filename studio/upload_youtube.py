@@ -33,6 +33,9 @@ def main():
     title=os.environ.get("VIDEO_TITLE","Marmaray Tüneline Neden Su Girmiyor? | Keşif Mekaniği")
     sponsored=os.environ.get("PAID_PROMOTION")=="true"
     if sponsored and not description.strip().endswith("https://www.kartvizitmarketim.com/"): raise RuntimeError("Missing sponsor footer")
+    if os.environ.get("AUTO_THUMBNAIL") == "true" and not (root/"thumbnail.jpg").exists():
+        from thumbnail_v11 import generate
+        generate(video, root, os.environ["THUMBNAIL_TEXT"])
     if os.environ.get("REQUIRE_THUMBNAIL") == "true" and not (root/"thumbnail.jpg").is_file():
         raise RuntimeError("Required thumbnail missing before video upload")
     token=None
