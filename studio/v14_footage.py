@@ -1,3 +1,4 @@
+import time,urllib.error
 import json,sys,urllib.request,urllib.parse,re,html,hashlib,subprocess
 from pathlib import Path
 def fetch(url,limit):
@@ -27,6 +28,11 @@ def main(root):
                 subprocess.run(["ffmpeg","-v","error","-y","-i",str(raw),"-t","12","-an","-vf","scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,fps=30","-c:v","libx264","-pix_fmt","yuv420p",str(out)],check=True)
                 duration=float(subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration","-of","csv=p=0",str(out)]))
                 if duration<5:continue
+            except urllib.error.HTTPError as exc:
+                if exc.code==429:
+                    (root/"credits.json").write_text(json.dumps(records,ensure_ascii=False,indent=2))
+                    raise RuntimeError("Wikimedia rate limit: stop downloads; use independently licensed alternate provider") from exc
+                print("Rejected HTTP",page["title"],exc.code,flush=True);continue
             except (OSError,ValueError,subprocess.CalledProcessError) as exc:
                 print("Rejected download",page["title"],str(exc),flush=True);continue
             finally:raw.unlink(missing_ok=True)
