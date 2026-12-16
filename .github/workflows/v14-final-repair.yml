@@ -1,0 +1,60 @@
+name: V14 Final Motion and Sound Repair
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/v14-final-repair.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: v14-branded-review
+          run-id: 49873208993
+          github-token: ${{ github.token }}
+          path: build/final
+      - uses: actions/download-artifact@v4
+        with:
+          name: v14-dam-review
+          run-id: 49831804787
+          github-token: ${{ github.token }}
+          path: build/original
+      - name: Install render dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+          pip install pillow
+      - name: Replace static technical sections, preserve branded edit, master audio
+        run: python studio/repair_v14.py build/final build/original/shot-plan.json
+      - name: Generate thumbnail
+        if: success()
+        env:
+          PYTHONPATH: studio
+        run: python -c 'from thumbnail_v11 import generate; generate("build/final/render/video.mp4","build/final/render","BARAJLAR NASIL DAYANIYOR?")'
+      - name: Verify both exports without relaxing quality gate
+        if: always()
+        run: |
+          failed=0
+          python studio/quality_engine.py build/final/render/video.mp4 build/final/qc-long.json || failed=1
+          python studio/quality_engine.py build/final/short/video.mp4 build/final/qc-short.json --vertical || failed=1
+          exit "$failed"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v14-final-motion-sound-review
+          if-no-files-found: error
+          path: |
+            build/final/render/video.mp4
+            build/final/render/captions.srt
+            build/final/render/description.txt
+            build/final/render/thumbnail.jpg
+            build/final/short/
+            build/final/repair-report.json
+            build/final/qc-long.json
+            build/final/qc-short.json
