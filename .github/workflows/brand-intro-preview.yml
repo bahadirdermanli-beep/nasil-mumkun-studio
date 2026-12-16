@@ -1,0 +1,20 @@
+name: Brand Intro Preview
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/brand-intro-preview.yml'
+      - 'studio/brand_intro.py'
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - run: pip install pillow
+      - run: |
+          PYTHONPATH=studio python -c 'from brand_intro import make; make("preview/intro.mp4"); make("preview/short-intro.mp4",True)'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: modern-brand-intro
+          path: preview/
