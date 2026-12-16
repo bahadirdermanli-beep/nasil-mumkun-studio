@@ -1,0 +1,64 @@
+name: V14 Branded Documentary Review
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/v14-branded-review.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  brand:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: v14-dam-review
+          run-id: 49831804787
+          github-token: ${{ github.token }}
+          path: build
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+          pip install pillow
+      - name: Prepend intro to existing documentary and Short
+        env:
+          PYTHONPATH: studio
+        run: |
+          python - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          from brand_intro import insert, BRAND_TAG
+          def inspect(path):
+              return json.loads(subprocess.check_output(["ffprobe","-v","error","-show_format","-show_streams","-of","json",str(path)],text=True))
+          results=[]
+          for folder,vertical,added in (("render",False,3.0),("short",True,0.8)):
+              path=Path("build")/folder/"video.mp4"
+              before=float(inspect(path)["format"]["duration"])
+              assert insert(path,vertical=vertical), "Source unexpectedly contained intro"
+              after=inspect(path)
+              duration=float(after["format"]["duration"])
+              assert abs(duration-before-added)<0.15, (before,duration,added)
+              assert after["format"]["tags"]["comment"]==BRAND_TAG
+              assert not insert(path,vertical=vertical), "Intro must not duplicate"
+              results.append({"file":str(path),"original_duration":before,"final_duration":duration,"intro_seconds":added,"idempotence_passed":True})
+          Path("build/intro-report.json").write_text(json.dumps(results,indent=2))
+          print(json.dumps(results,indent=2))
+          PY
+      - name: Quality gate (do not publish failures)
+        run: python studio/quality_engine.py build/render/video.mp4 build/intro-qc.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v14-branded-review
+          if-no-files-found: error
+          path: |
+            build/render/video.mp4
+            build/render/description.txt
+            build/render/captions.srt
+            build/render/thumbnail.jpg
+            build/short/
+            build/intro-report.json
+            build/intro-qc.json
