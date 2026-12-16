@@ -9,16 +9,17 @@ def fetch(url,limit):
 def main(root):
     root=Path(root);root.mkdir(parents=True,exist_ok=True)
     records=[];used=set()
-    for query in ["dam spillway","hydroelectric dam","dam reservoir","dam construction"]:
-        params={"action":"query","generator":"search","gsrsearch":query+" filetype:video","gsrnamespace":6,"gsrlimit":35,"prop":"imageinfo","iiprop":"url|size|mime|extmetadata","format":"json"}
+    for query in ["2020三峡水库今年首次开闸泄洪.webm","dam spillway","hydroelectric dam","dam reservoir","dam construction","Hoover Dam","Grand Coulee Dam","Oroville Dam","hydropower","dam"]:
+        params={"action":"query","generator":"search","gsrsearch":query+" filetype:video","gsrnamespace":6,"gsrlimit":50,"prop":"imageinfo","iiprop":"url|size|mime|extmetadata","format":"json"}
         data=json.loads(fetch("https://commons.wikimedia.org/w/api.php?"+urllib.parse.urlencode(params),20000000))
+        print(query, "candidates",len(data.get("query",{}).get("pages",{})),flush=True)
         for page in data.get("query",{}).get("pages",{}).values():
             if page["pageid"] in used:continue
             info=page.get("imageinfo",[{}])[0];meta=info.get("extmetadata",{})
             def field(k):return html.unescape(re.sub("<[^>]+>","",meta.get(k,{}).get("value",""))).strip()
-            license=field("LicenseShortName");url=field("LicenseUrl")
-            if license not in {"CC BY 4.0","CC BY 3.0","CC BY 2.0","CC0"} or not url.startswith("https://creativecommons.org/") or not field("Artist"):continue
-            if info.get("mime") not in {"video/webm","video/ogg","video/mp4"} or info.get("size",0)>80000000:continue
+            license=field("LicenseShortName");url=field("LicenseUrl").replace("http://creativecommons.org/","https://creativecommons.org/")
+            if license not in {"CC BY 4.0","CC BY 3.0","CC BY 2.0","CC BY 2.5","CC0","CC0 1.0"} or not url.startswith("https://creativecommons.org/") or not field("Artist"):continue
+            if info.get("mime") not in {"video/webm","video/ogg","application/ogg","video/mp4"} or info.get("size",0)>180000000:continue
             raw=root/"download.tmp";out=root/f"footage-{len(records)}.mp4"
             try:
                 raw.write_bytes(fetch(info["url"],80000000))
@@ -29,6 +30,8 @@ def main(root):
             finally:raw.unlink(missing_ok=True)
             records.append({"file":out.name,"query":query,"title":page["title"],"creator":field("Artist"),"license":license,"license_url":url,"source_url":info["descriptionurl"],"changes":"Kısaltıldı, yeniden kadrajlandı, sesi kaldırıldı","sha256":hashlib.sha256(out.read_bytes()).hexdigest(),"seconds":duration})
             used.add(page["pageid"]);break
+        if len(records)>=4:break
         (root/"credits.json").write_text(json.dumps(records,ensure_ascii=False,indent=2))
+    (root/"credits.json").write_text(json.dumps(records,ensure_ascii=False,indent=2))
     if len(records)<3:raise RuntimeError("Insufficient licensed footage; publication blocked")
 if __name__=="__main__":main(sys.argv[1])
