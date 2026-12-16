@@ -2,5 +2,6 @@
   "id": "dam-pilot",
   "topic": "Barajlar milyarlarca ton suyu nasıl tutuyor? Hidrostatik basınç, beton ağırlık ve kemer barajlar",
   "publish": false,
-  "budget": 0
+  "budget": 0,
+  "attempt": 2
 }
