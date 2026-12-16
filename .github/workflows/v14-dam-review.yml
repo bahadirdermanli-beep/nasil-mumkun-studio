@@ -22,6 +22,8 @@ jobs:
           run-id: 49818597492
           github-token: ${{ github.token }}
           path: build
+      - name: Remove stale V13 outputs
+        run: rm -rf build/render build/short build/qc.json
       - name: Install
         run: |
           sudo apt-get update
@@ -58,7 +60,7 @@ jobs:
         with:
           name: v14-dam-review
           path: |
-            build/footage/credits.json
+            build/footage/
             build/motion/
             build/shot-plan.json
             build/qc.json
