@@ -9,6 +9,13 @@ def stamp(t):
 def package(root):
     root=Path(root).resolve()
     render=root/"render"
+    # Avoid applying branding or shifting captions twice on a completed package.
+    from brand_intro import BRAND_TAG
+    existing=json.loads(subprocess.check_output(["ffprobe","-v","error","-show_format","-of","json",str(render/"video.mp4")],text=True))
+    if existing["format"].get("tags",{}).get("comment")==BRAND_TAG:
+        if not all(p.exists() for p in (render/"captions.srt",render/"description.txt",root/"short/video.mp4",root/"short/description.txt")):
+            raise RuntimeError("Incomplete branded package; restore unbranded render before retry")
+        return
     episode=json.loads((root/"episode.json").read_text())
     scenes=json.loads((root/"brief/storyboard.json").read_text())
     audio=json.loads((root/"audio/narration_report.json").read_text())
@@ -32,8 +39,8 @@ def package(root):
     short=root/"short";short.mkdir(exist_ok=True)
     ff("-i",render/"video.mp4","-t","30","-vf","scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1","-c:v","libx264","-preset","fast","-crf","20","-c:a","aac","-movflags","+faststart",short/"video.mp4")
     from brand_intro import insert
-    insert(render/"video.mp4",hook=5)
-    insert(short/"video.mp4",vertical=True,hook=3)
+    insert(render/"video.mp4",hook=0)
+    insert(short/"video.mp4",vertical=True,hook=0)
     sources=episode["sources"]
     description=episode["hook"]+"\n\nGörseller yapay zekâ ile oluşturulmuş temsili illüstrasyonlar içerebilir.\n\nKaynaklar:\n"+"\n".join(s["url"] for s in sources)
     if credits: description+="\n\nGörsel kredileri:\n"+"\n".join(f"{c['title']} — {c['creator']} — {c['license']} — {c['source_url']} — {c['license_url']} — {c['changes']}" for c in credits)
