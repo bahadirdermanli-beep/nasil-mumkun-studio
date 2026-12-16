@@ -2,6 +2,7 @@ import json,sys,subprocess,math
 from pathlib import Path
 from PIL import Image,ImageOps,ImageDraw,ImageFont
 from cinema_engine import ff
+from v14_dam_motion import render_clip
 FONT="/usr/share/fonts/truetype/dejavu/DejaVuSans"
 LABELS=["BARAJLAR NASIL ÇALIŞIR?","DERİNLİK VE BASINÇ","HİDROSTATİK BASINÇ","AĞIRLIK BARAJI","YAPISAL DENGE","KEMER BARAJI","DOLGU BARAJI","TEMEL VE DRENAJ","SU TAHLİYESİ","TASARIM YÜKLERİ","İZLEME VE BAKIM","MÜHENDİSLİĞİN GÜCÜ"]
 def still(path,out,s,detail):
@@ -30,9 +31,21 @@ def main(root):
     clips=[]
     for scene in report["scenes"]:
         i=scene["scene"];parts=[]
-        for j,s in enumerate(x for x in shots if x["scene"]==i):
+        scene_shots=[x for x in shots if x["scene"]==i]
+        # Render adjacent identical technical views as one continuous visual explanation.
+        grouped=[]
+        for shot in scene_shots:
+            if grouped and shot["kind"]=="motion" and grouped[-1]["kind"]=="motion" and shot["file"]==grouped[-1]["file"]:
+                grouped[-1]["seconds"]+=shot["seconds"]
+            else:grouped.append(dict(shot))
+        for j,s in enumerate(grouped):
             dest=out/f"shot-{i}-{j}.mp4";path=root/s["file"]
             if s["kind"] in ("illustration","detail"):still(path,dest,s,s["kind"]=="detail")
+            elif s["kind"]=="motion":
+                raw=dest.with_name(dest.stem+"-motion.mp4")
+                render_clip(int(path.stem.split("-")[-1]),raw,s["seconds"])
+                ff("-i",raw,"-an","-vf","scale=1920:1080:flags=lanczos,setsar=1,fps=30,format=yuv420p","-c:v","libx264","-preset","veryfast","-crf","20",dest)
+                raw.unlink()
             else:ff("-stream_loop","-1","-i",path,"-t",s["seconds"],"-an","-vf","scale=1920:1080,setsar=1,fps=30,format=yuv420p","-c:v","libx264","-preset","veryfast","-crf","20",dest)
             parts.append(dest)
         listing=out/f"shots-{i}.txt";listing.write_text("".join(f"file '{p.name}'\n" for p in parts))
