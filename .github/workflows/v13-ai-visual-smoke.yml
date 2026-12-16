@@ -1,0 +1,39 @@
+name: V13 AI Visual Smoke
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/v13-ai-visual-smoke.yml'
+      - 'studio/ai_visuals.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: v13-topic-review
+          run-id: 49797508335
+          github-token: ${{ github.token }}
+          path: build
+      - name: Install CPU inference
+        run: |
+          pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install 'diffusers==0.32.2' 'transformers==4.48.3' 'accelerate==1.3.0' pillow safetensors
+      - name: Generate one AI image
+        run: python studio/ai_visuals.py build/brief/storyboard.json build/ai-assets build/ai-manifest.json --smoke
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ai-visual-smoke
+          path: |
+            build/ai-assets/
+            build/ai-manifest.json
+          if-no-files-found: warn
