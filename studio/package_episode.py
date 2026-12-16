@@ -31,6 +31,9 @@ def package(root):
     (render/"branded.mp4").replace(render/"video.mp4")
     short=root/"short";short.mkdir(exist_ok=True)
     ff("-i",render/"video.mp4","-t","30","-vf","scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1","-c:v","libx264","-preset","fast","-crf","20","-c:a","aac","-movflags","+faststart",short/"video.mp4")
+    from brand_intro import insert
+    insert(render/"video.mp4",hook=5)
+    insert(short/"video.mp4",vertical=True,hook=3)
     sources=episode["sources"]
     description=episode["hook"]+"\n\nGörseller yapay zekâ ile oluşturulmuş temsili illüstrasyonlar içerebilir.\n\nKaynaklar:\n"+"\n".join(s["url"] for s in sources)
     if credits: description+="\n\nGörsel kredileri:\n"+"\n".join(f"{c['title']} — {c['creator']} — {c['license']} — {c['source_url']} — {c['license_url']} — {c['changes']}" for c in credits)
