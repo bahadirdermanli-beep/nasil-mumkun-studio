@@ -19,13 +19,22 @@ jobs:
       - name: Verify API access
         run: |
           python - <<'PY'
-          import os,json,urllib.request
+          import os,json,urllib.request,urllib.error
           key=os.environ.get("GROQ_API_KEY")
           if not key: raise SystemExit("Missing GROQ_API_KEY")
-          payload={"model":"openai/gpt-oss-120b","messages":[{"role":"user","content":"Return JSON with status equal to ok."}],"response_format":{"type":"json_object"},"max_completion_tokens":256}
+          payload={"model":"openai/gpt-oss-20b","messages":[{"role":"user","content":"Return JSON with status equal to ok."}],"response_format":{"type":"json_object"},"max_completion_tokens":256}
           req=urllib.request.Request("https://api.groq.com/openai/v1/chat/completions",data=json.dumps(payload).encode(),headers={"Authorization":"Bearer "+key,"Content-Type":"application/json"})
-          with urllib.request.urlopen(req,timeout=90) as r:
-              result=json.load(r)
+          try:
+              with urllib.request.urlopen(req,timeout=90) as r:
+                  result=json.load(r)
+          except urllib.error.HTTPError as e:
+              print("HTTP status:",e.code)
+              try:
+                  error=json.load(e).get("error",{})
+                  print("API error type:",error.get("type"),"code:",error.get("code"))
+              except Exception:
+                  print("Non-JSON error response")
+              raise SystemExit(1)
           assert json.loads(result["choices"][0]["message"]["content"])["status"]=="ok"
           print("Groq structured output test passed")
           PY
