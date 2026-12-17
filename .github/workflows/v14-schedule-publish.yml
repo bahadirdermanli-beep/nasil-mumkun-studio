@@ -1,0 +1,91 @@
+name: Schedule approved V14 dam documentary
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/v14-schedule-publish.yml'
+permissions:
+  actions: read
+  contents: read
+concurrency:
+  group: kesif-v14-dam-schedule
+  cancel-in-progress: false
+jobs:
+  schedule:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Confirm successful final quality control
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh run view 49890578868 --json conclusion --jq .conclusion)" = success
+      - uses: actions/download-artifact@v4
+        with:
+          name: v14-final-motion-sound-review
+          run-id: 49890578868
+          github-token: ${{ github.token }}
+          path: publish
+      - name: Verify source files, credits and QC; prepare Short captions
+        env:
+          PYTHONPATH: studio
+        run: |
+          python - <<'PY'
+          import json,re
+          from pathlib import Path
+          from package_episode import stamp
+          root=Path("publish")
+          for f in ("qc-long.json","qc-short.json"):
+              q=json.loads((root/f).read_text())
+              assert q["passed"] and not q["errors"] and not q["review_required"], f
+          for name in ("render","short"):
+              d=root/name
+              assert (d/"video.mp4").stat().st_size > 0
+              description=(d/"description.txt").read_text()
+              assert "archive.org/details/gov.ntis.ava19490vnb1.3" in description, "Archive source credit missing"
+              assert "creativecommons.org" in description and "publicdomain" in description.lower(), "Archive license credit missing"
+              assert description.strip().endswith("https://www.kartvizitmarketim.com/"), "Sponsor footer missing"
+          assert 0 < (root/"render/thumbnail.jpg").stat().st_size < 2*1024*1024
+          # Rebuilt Short is the first 30 seconds of narration, preceded by its 0.8-second intro.
+          # Long captions include the 3-second intro, so shift by -2.2 seconds and clip.
+          def seconds(value):
+              h,m,s,ms=map(int,re.split("[:,]",value))
+              return 3600*h+60*m+s+ms/1000
+          text=(root/"render/captions.srt").read_text(encoding="utf-8").strip()
+          out=[]
+          for block in re.split(r"\r?\n\r?\n",text):
+              lines=block.splitlines()
+              if len(lines)<3 or " --> " not in lines[1]:raise ValueError("Invalid SRT cue")
+              a,b=map(seconds,lines[1].split(" --> "))
+              a=max(0.8,a-2.2);b=min(30.8,b-2.2)
+              if b>a:out.append(str(len(out)+1)+"\n"+stamp(a)+" --> "+stamp(b)+"\n"+"\n".join(lines[2:]))
+          assert out
+          (root/"short/captions.srt").write_text("\n\n".join(out)+"\n",encoding="utf-8")
+          print("Approved final artifacts and required credits verified")
+          PY
+      - run: pip install google-api-python-client google-auth
+      - name: Schedule long documentary at 19.00 Istanbul
+        env:
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+          VIDEO_ROOT: publish/render
+          VIDEO_TITLE: "Barajlar Su Basıncına Nasıl Dayanıyor? | Keşif Mekaniği"
+          VIDEO_TOPIC: "Barajlar ve hidrostatik basınç"
+          YOUTUBE_PUBLISH_AT: "2026-12-17T19:00:00+03:00"
+          REQUIRE_THUMBNAIL: "true"
+        run: python studio/schedule_youtube.py
+      - name: Schedule Short at 20.30 Istanbul
+        env:
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+          VIDEO_ROOT: publish/short
+          VIDEO_TITLE: "Barajlar Su Basıncına Nasıl Dayanıyor? #Shorts"
+          VIDEO_TOPIC: "Barajlar ve hidrostatik basınç"
+          YOUTUBE_PUBLISH_AT: "2026-12-17T20:30:00+03:00"
+        run: python studio/schedule_youtube.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v14-youtube-schedule-confirmation
+          if-no-files-found: warn
+          path: |
+            publish/render/schedule.json
+            publish/short/schedule.json
