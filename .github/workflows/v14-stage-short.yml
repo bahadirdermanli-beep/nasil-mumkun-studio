@@ -1,0 +1,50 @@
+name: Stage approved dam Short privately
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/v14-stage-short.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: kesif-v14-dam-schedule
+  cancel-in-progress: false
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify successful final QC
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh run view 49890578868 --json conclusion --jq .conclusion)" = success
+      - uses: actions/download-artifact@v4
+        with:
+          name: v14-final-motion-sound-review
+          run-id: 49890578868
+          github-token: ${{ github.token }}
+          path: publish
+      - name: Validate Short and replace unrelated source list with verified references
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path("publish")
+          qc=json.loads((p/"qc-short.json").read_text())
+          assert qc["passed"] and not qc["errors"] and not qc["review_required"]
+          description="Barajlar, arkalarındaki suyun oluşturduğu basınca karşı nasıl dayanıyor? Hidrostatik basınç ve baraj geometrisine kısa bir mühendislik bakışı. #Shorts\n\nYapay zekâ ile oluşturulmuş temsili illüstrasyonlar ve seslendirme kullanılmıştır. Teknik şemalar ölçekli değildir.\n\nTeknik kaynaklar ve ileri okuma:\nUSGS — Hidrostatik basınç: https://pubs.usgs.gov/twri/twri3-b2/pdf/twri_3-B2_a.pdf\nU.S. Bureau of Reclamation — Design of Gravity Dams: https://www.usbr.gov/tsc/techreferences/hydraulics_lab/pubs/manuals/GravityDams.pdf\nU.S. Bureau of Reclamation — Baraj türleri ve teknik terimler: https://www.usbr.gov/library/glossary/\nU.S. Army Corps of Engineers — Dolusavaklar: https://www.hec.usace.army.mil/confluence/hmsdocs/hmstrm/reservoir-modeling/reservoir-modeling-concepts-and-equations/spillways\nU.S. Bureau of Reclamation — Baraj güvenliği ve performans izleme: https://www.usbr.gov/recman/fac/fac01-08.pdf\n\nGörsel kredileri:\nPowering One Corner of the World (1987): Spillway water — Bureau of Reclamation / Internet Archive FedFlix — Public domain — https://archive.org/details/gov.ntis.ava19490vnb1.3 — http://creativecommons.org/licenses/publicdomain/ — Arşiv görüntüsü, kısaltıldı ve sesi kaldırıldı\nPowering One Corner of the World (1987): Industrial machinery — Bureau of Reclamation / Internet Archive FedFlix — Public domain — https://archive.org/details/gov.ntis.ava19490vnb1.3 — http://creativecommons.org/licenses/publicdomain/ — Arşiv görüntüsü, kısaltıldı ve sesi kaldırıldı\nPowering One Corner of the World (1987): Aerial spillway — Bureau of Reclamation / Internet Archive FedFlix — Public domain — https://archive.org/details/gov.ntis.ava19490vnb1.3 — http://creativecommons.org/licenses/publicdomain/ — Arşiv görüntüsü, kısaltıldı ve sesi kaldırıldı\n\n🎬 Video Sponsoru: Kartvizit Marketim\nProfesyonel kartvizit tasarımları ve premium baskı çözümleri için: https://www.kartvizitmarketim.com/"
+          assert len(description)<=5000 and description.strip().endswith("https://www.kartvizitmarketim.com/")
+          (p/"short/description.txt").write_text(description,encoding="utf-8")
+          PY
+      - run: pip install google-api-python-client google-auth
+      - name: Stage Short privately (do not publish yet)
+        env:
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+          VIDEO_ROOT: publish/short
+          VIDEO_FILE: video.mp4
+          VIDEO_TITLE: "Barajlar Su Basıncına Nasıl Dayanıyor? #Shorts"
+          VIDEO_TOPIC: "Barajlar ve hidrostatik basınç"
+          YOUTUBE_PRIVACY: private
+          PAID_PROMOTION: "true"
+        run: python studio/upload_youtube.py
