@@ -1,0 +1,128 @@
+{
+  "schema": 1,
+  "channel": "UChAIL8nxiUg3VlXapF8m4CQ",
+  "verified_at": "2026-12-18",
+  "topics": [
+    {
+      "id": "marmaray",
+      "topic": "Marmaray tüneli ve su sızdırmazlığı",
+      "long": {
+        "status": "public",
+        "video_id": "rLqkoNyYOvc"
+      },
+      "short": {
+        "status": "public",
+        "video_id": "7t-IaCv0Dso"
+      }
+    },
+    {
+      "id": "fuel-jettison",
+      "topic": "Havada yakıt boşaltma",
+      "long": {
+        "status": "public",
+        "video_id": "tpMBfgcGpco"
+      },
+      "short": {
+        "status": "public",
+        "video_id": "4Pe-D9-L0SY"
+      }
+    },
+    {
+      "id": "earthquake-skyscraper",
+      "topic": "Depreme dayanıklı gökdelenler",
+      "long": {
+        "status": "public",
+        "video_id": "4u6bvXKHdIg"
+      },
+      "short": {
+        "status": "public",
+        "video_id": "a21ySKPur0o"
+      }
+    },
+    {
+      "id": "submarine",
+      "topic": "Denizaltılar",
+      "long": {
+        "status": "public",
+        "video_id": "z-jmRDh-EMs"
+      },
+      "short": {
+        "status": "public",
+        "video_id": "D0Jdd2raTvc"
+      }
+    },
+    {
+      "id": "snow-science",
+      "topic": "Kar yağışı bilimi",
+      "long": {
+        "status": "public",
+        "video_id": "1m2Fl-RU-zs"
+      },
+      "short": {
+        "status": "public",
+        "video_id": "HUKMvrDEvqs"
+      }
+    },
+    {
+      "id": "winter-aviation",
+      "topic": "Kış havacılığı ve buzlanma",
+      "long": {
+        "status": "public",
+        "video_id": "D8QojQ0ROOI"
+      },
+      "short": {
+        "status": "public",
+        "video_id": "sMhKOA72TIg"
+      }
+    },
+    {
+      "id": "black-box",
+      "topic": "Uçak kara kutuları",
+      "long": {
+        "status": "public",
+        "video_id": "1itH0f86_Z4"
+      },
+      "short": {
+        "status": "public",
+        "video_id": "0rpTO_SmsF0"
+      }
+    },
+    {
+      "id": "ai-security",
+      "topic": "Yapay zekâ ve siber güvenlik",
+      "long": {
+        "status": "public",
+        "video_id": "B_ye95GBorE"
+      },
+      "short": {
+        "status": "public",
+        "video_id": "Za2d5nR7KNM"
+      }
+    },
+    {
+      "id": "dam",
+      "topic": "Barajların su basıncına dayanması",
+      "long": {
+        "status": "public",
+        "video_id": "4WVaD-fzYvw"
+      },
+      "short": {
+        "status": "public",
+        "video_id": "rn2G_N0g5TE"
+      }
+    },
+    {
+      "id": "fiber-optik",
+      "topic": "Fiber Optik Kablolar İnterneti Nasıl Taşıyor?",
+      "long": {
+        "status": "script_ready"
+      },
+      "short": {
+        "status": "script_ready"
+      },
+      "workflow": "v14-fiber-review.yml",
+      "episode": "episodes/fiber-optik/episode.json"
+    }
+  ],
+  "note": "Two old snow versions are private, not publication candidates. Existing topic IDs and their equivalent titles must not be regenerated."
+}

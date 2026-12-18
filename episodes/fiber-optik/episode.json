@@ -1,0 +1,171 @@
+{
+  "id": "fiber-optik",
+  "title": "Fiber Optik Kablolar İnterneti Nasıl Taşıyor?",
+  "hook": "Bir video izlerken veriniz camın içinde ışığa dönüşüyor. Fiber optik haberleşmenin fizik ve mühendisliğini keşfediyoruz.",
+  "sources": [
+    {
+      "title": "Corning – How It Works: Optical Fiber",
+      "url": "https://www.corning.com/worldwide/en/innovation/the-glass-age/science-of-glass/how-it-works-optical-fiber.html",
+      "evidence": "Fiber core and cladding have different refractive indices; an optical receiver converts received signals back to electrical signals. Attenuation includes absorption and scattering. Single-mode fiber supports long-distance links."
+    },
+    {
+      "title": "FOA – Total Internal Reflection",
+      "url": "https://www.foa.org/tech/ref/basic/total_internal_reflection.html",
+      "evidence": "Cladding has a lower refractive index; suitable incident angles confine light within the core. Coating protects the glass."
+    },
+    {
+      "title": "FOA – Optical Fiber",
+      "url": "https://www.foa.org/tech/ref/basic/fiber.html",
+      "evidence": "Attenuation describes optical power loss per length. Dispersion broadens optical pulses. Common wavelength windows include 850, 1300 and 1550 nm."
+    },
+    {
+      "title": "FOA – Fiber Optic Data Links",
+      "url": "https://www.foa.org/tech/ref/appln/datalink.html",
+      "evidence": "Optical transmitters and receivers form a data link. Repeaters or optical amplifiers extend long links. WDM carries multiple wavelengths over a fiber simultaneously."
+    },
+    {
+      "title": "FOA – OSP Fiber Optic Transmission Systems",
+      "url": "https://foa.org/tech/ref/OSP/OSPdatalink.html",
+      "evidence": "WDM combines distinct wavelength channels and separates them at the receiving end; stable wavelengths and separation are needed."
+    }
+  ],
+  "scenes": [
+    {
+      "narration": "Evde bir video açtığınızda, görüntü size nasıl ulaşıyor? Bu yolculuğun büyük bölümünde veriyi taşıyan şey elektrik değil, camın içindeki ışıktır. Peki ışık, kilometreler boyunca incecik bir kablonun içinde nasıl kalıyor? Üstelik aynı cam tel, birbirinden bağımsız konuşmaları, videoları ve dosyaları aynı anda nasıl taşıyabiliyor? Bugün işte bu görünmez yolculuğu takip edeceğiz.",
+      "visual": "macro glass optical fiber bundle with blue light glowing tips dark cinematic laboratory",
+      "visual_search": "macro glass optical fiber bundle with blue light glowing tips dark cinematic laboratory",
+      "source_indices": [
+        0,
+        3
+      ],
+      "seconds": 25,
+      "label": "IŞIKLA İNTERNET"
+    },
+    {
+      "narration": "Önce kablonun içine bakalım. Fiberin merkezinde ışığı taşıyan saf cam çekirdek bulunur. Çekirdeği, yine camdan yapılan optik kılıf sarar. Bu iki camın optik özellikleri birbirinden farklıdır. Dıştaki polimer kaplama ise camı çiziklerden ve hasardan korur. Bir ağ kablosunda bunlara ek olarak mukavemet elemanları ve dış koruyucu kılıf da bulunabilir.",
+      "visual": "macro optical fiber cable cutaway protective jacket and transparent hair thin glass strands",
+      "visual_search": "macro optical fiber cable cutaway protective jacket and transparent hair thin glass strands",
+      "source_indices": [
+        0,
+        1
+      ],
+      "seconds": 25,
+      "label": "FİBERİN İÇ YAPISI"
+    },
+    {
+      "narration": "Sistemin püf noktası kırılma indisidir. Çekirdeğin kırılma indisi, onu çevreleyen optik kılıfınkinden daha büyüktür. Işık bu sınır yüzeyine uygun bir açıyla ulaştığında dışarı kırılmak yerine geri yansır. Buna tam iç yansıma diyoruz. Şemadaki zikzak ışın, prensibi görünür kılmak için çizilmiş basitleştirilmiş bir modeldir. Gerçekte dalganın fiber içinde yönlendirilmesi daha karmaşıktır.",
+      "visual": "transparent optical fiber cross section in optical laboratory luminous ray conceptual no labels",
+      "visual_search": "transparent optical fiber cross section in optical laboratory luminous ray conceptual no labels",
+      "source_indices": [
+        1,
+        0
+      ],
+      "seconds": 25,
+      "label": "TAM İÇ YANSIMA"
+    },
+    {
+      "narration": "Peki ışık nasıl veri olur? Gönderici bir elektronik sinyali optik sinyale dönüştürür. Çok basit bir örnekte ışığın açık olduğu zaman dilimi biri, kapalı olduğu zaman dilimi sıfırı temsil edebilir. Gerçek haberleşme sistemlerinde daha ileri modülasyon teknikleri de kullanılır. Alıcı uçtaki fotodetektör ışığı yeniden elektriksel işarete çevirir. Böylece karşı tarafa gönderdiğiniz bilgi sayısal olarak yeniden elde edilir.",
+      "visual": "laser optical transmitter module and photodiode receiver circuit board laboratory closeup",
+      "visual_search": "laser optical transmitter module and photodiode receiver circuit board laboratory closeup",
+      "source_indices": [
+        0,
+        3
+      ],
+      "seconds": 25,
+      "label": "VERİDEN IŞIĞA"
+    },
+    {
+      "narration": "Işık çok hızlı ilerler ama fiber içinde boşluktaki hızından daha yavaştır. Yaklaşık bir hesap yapalım. Kırılma indisi bir buçuk olan camda ışık hızı yaklaşık saniyede iki yüz bin kilometredir. Bin kilometrelik düz bir hat boyunca yalnızca yayılma süresi yaklaşık beş milisaniye eder. Gerçek internet gecikmesine yönlendiriciler, işlem süreleri ve kablonun izlediği güzergâh da eklenir.",
+      "visual": "long illuminated glass fibre link connecting distant city data centers cinematic illustration",
+      "visual_search": "long illuminated glass fibre link connecting distant city data centers cinematic illustration",
+      "source_indices": [
+        0,
+        1
+      ],
+      "seconds": 25,
+      "label": "MESAFE VE GECİKME"
+    },
+    {
+      "narration": "Fiberlerin tamamı aynı değildir. Tek modlu fiber, çok küçük çekirdeğiyle uzun mesafeli haberleşmede yaygın kullanılır. Çok modlu fiberin çekirdeği daha geniştir ve farklı yayılma modlarına izin verir. Bu fark, darbelerin zamanla yayılmasına ve alınan sinyalin biçimine etki eder. Veri merkezindeki kısa bağlantıyla kıtalar arasındaki hat için aynı fiber türü seçilmek zorunda değildir.",
+      "visual": "comparison macro view of thin single mode and thicker multimode optical glass fibers lab",
+      "visual_search": "comparison macro view of thin single mode and thicker multimode optical glass fibers lab",
+      "source_indices": [
+        0,
+        2
+      ],
+      "seconds": 25,
+      "label": "TEK MOD VE ÇOK MOD"
+    },
+    {
+      "narration": "Işık camda sonsuza kadar kayıpsız ilerlemez. Camın içindeki soğurma ve saçılma, optik gücü mesafeyle azaltır. Ayrıca sinyal darbeleri zamana yayılarak birbirine yaklaşabilir. Bu durum dağılım olarak adlandırılır. Düşük kayıplı optik fiberler ve doğru dalga boylarının seçilmesi sayesinde, sinyalin alıcı tarafından güvenilir biçimde ayırt edilebilmesi sağlanır.",
+      "visual": "optical test bench fiber measurement equipment photonic signal attenuation realistic",
+      "visual_search": "optical test bench fiber measurement equipment photonic signal attenuation realistic",
+      "source_indices": [
+        2
+      ],
+      "seconds": 25,
+      "label": "ZAYIFLAMA VE DAĞILIM"
+    },
+    {
+      "narration": "Şimdi kapasiteyi artıran zekice bir yönteme bakalım. Farklı dalga boylarında ışık üreten vericiler, aynı fiberde ayrı sinyal kanalları oluşturabilir. Birleştirici bu kanalları tek fibere yönlendirir. Alıcı tarafta başka bir optik bileşen dalga boylarını yeniden ayırır. Dalga boyu bölmeli çoğullama denen bu yöntem, tek bir cam telin birden fazla bağımsız veri akışı taşımasını mümkün kılar.",
+      "visual": "optical wavelength multiplexing network equipment colored conceptual light converging into one glass fiber",
+      "visual_search": "optical wavelength multiplexing network equipment colored conceptual light converging into one glass fiber",
+      "source_indices": [
+        3,
+        4
+      ],
+      "seconds": 25,
+      "label": "AYNI FİBERDE ÇOK KANAL"
+    },
+    {
+      "narration": "Çok uzun bağlantılarda optik sinyali güçlendiren yükselteçler veya sinyali yeniden üreten tekrarlayıcılar kullanılabilir. Bu cihazlar, bağlantı boyunca azalan sinyal gücünü telafi etmeye yardımcı olur. Fakat kaybı gidermek tek başına yeterli olmayabilir. Tasarımda, sinyalin bozulması ve alıcının ayırt edebilme sınırı da hesaba katılır. İşte bu yüzden her bağlantı ayrı mühendislik hesabı gerektirir.",
+      "visual": "deep ocean communications cable optical repeater conceptual technical cinematic illustration",
+      "visual_search": "deep ocean communications cable optical repeater conceptual technical cinematic illustration",
+      "source_indices": [
+        2,
+        3
+      ],
+      "seconds": 25,
+      "label": "UZUN MESAFE BAĞLANTISI"
+    },
+    {
+      "narration": "Fiberleri birbirine bağlamak da hassas bir iştir. Gerçek saha çalışmalarında iki cam ucun hizalanması, eklenmesi ve korunması gerekir. Küçük bir hata bile ışığın bir bölümünün bağlantı noktasında kaybolmasına yol açabilir. Bu nedenle optik güç ve uçtan uca kayıp ölçülür. Burada gördüğünüz saha görüntüsü bir fiber ekleme işlemini gösteriyor.",
+      "visual": "fiber optic fusion splicer technician workbench fibre ends alignment device",
+      "visual_search": "fiber optic fusion splicer technician workbench fibre ends alignment device",
+      "source_indices": [
+        0,
+        2,
+        3
+      ],
+      "seconds": 25,
+      "label": "HASSAS FİBER EKİ"
+    },
+    {
+      "narration": "Bu teknolojinin avantajı yalnızca hızlı olması değildir. Bir fiber üzerinden çeşitli dalga boylarında birçok farklı haberleşme kanalı taşınabilir. Düşük optik kayıp da uzun bağlantılara yardım eder. Yine de internet hızınızı sadece evinize gelen kablo belirlemez. Ağ ekipmanı, kullanılan hizmet, ortak kapasite ve bağlantının diğer bölümleri de deneyiminizi etkiler.",
+      "visual": "city fiber broadband network cabinets and connected homes at dusk photorealistic illustrative",
+      "visual_search": "city fiber broadband network cabinets and connected homes at dusk photorealistic illustrative",
+      "source_indices": [
+        0,
+        3,
+        4
+      ],
+      "seconds": 25,
+      "label": "İNTERNETİN OMURGASI"
+    },
+    {
+      "narration": "Bir video izlerken ekranda gördüğünüz her kare, bu yolculuğun sonunda yeniden oluşturulan veridir. Işık çekirdeğin içinde yönlendirilir, bilgi optik sinyale kodlanır ve alıcıda tekrar okunur. İnce bir cam telin arkasında fizik, optik ve haberleşme mühendisliğinin ortak çalışması vardır. Bu tür sistemlerin nasıl çalıştığını keşfetmeyi seviyorsanız abone olun, videoyu beğenin. Hype özelliği sizde varsa desteğinizi oradan da gösterebilirsiniz.",
+      "visual": "glowing fibre optic cable leading from data center toward connected skyline cinematic closing",
+      "visual_search": "glowing fibre optic cable leading from data center toward connected skyline cinematic closing",
+      "source_indices": [
+        0,
+        3
+      ],
+      "seconds": 25,
+      "label": "CAMDAKİ VERİ YOLCULUĞU"
+    }
+  ],
+  "short": {
+    "title": "İnternet Camın İçinde Nasıl İlerliyor? #Shorts",
+    "narration": "İnternet verisi incecik bir cam telin içinde ışıkla ilerleyebilir. Fiberin çekirdeğini daha düşük kırılma indisli bir kılıf sarar. Bu sayede uygun açılarda ışık camın içinde yönlendirilir. Verici bilgiyi optik sinyale dönüştürür, alıcı ise yeniden elektriksel veriye çevirir. Farklı dalga boyları aynı fiberden birden fazla veri akışı bile taşıyabilir. İşte fiber optik internetin sırrı!"
+  }
+}

@@ -1,0 +1,115 @@
+name: V14 Fiber Optic Documentary Review
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/v14-fiber-review.yml'
+permissions:
+  contents: read
+concurrency:
+  group: fiber-optic-review
+  cancel-in-progress: false
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validate topic registry and source-bound editorial brief
+        run: |
+          mkdir -p build
+          cp episodes/fiber-optik/episode.json build/episode.json
+          python studio/episode_brief.py build/episode.json build/brief
+          python - <<'PY'
+          import json
+          r=json.load(open('studio/topic_registry.json'))
+          selected=[x for x in r['topics'] if x['id']=='fiber-optik']
+          assert len(selected)==1
+          assert all(selected[0][f]['status']=='script_ready' for f in ('long','short'))
+          PY
+      - name: Install free CPU dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install ema-lightning==1.1.2 'diffusers==0.32.2' 'transformers==4.48.3' 'accelerate==1.3.0' pillow safetensors
+      - name: Smoke test topic-specific motion and portrait framing
+        env:
+          PYTHONPATH: studio
+        run: |
+          python -m py_compile studio/v14_fiber_review.py
+          python - <<'PY'
+          from pathlib import Path
+          from v14_fiber_review import draw_frame,render_clip
+          for k in range(10):
+              for v in (False,True):
+                  a=draw_frame(k,.1,v);b=draw_frame(k,.7,v)
+                  assert a.tobytes()!=b.tobytes()
+          render_clip(1,Path('/tmp/fiber-motion-test.mp4'),.5)
+          render_clip(6,Path('/tmp/fiber-portrait-test.mp4'),.5,True)
+          PY
+      - name: Generate original AI scene illustrations with recorded provenance
+        run: |
+          python studio/ai_visuals.py build/brief/storyboard.json build/assets build/manifest.json
+          python studio/visual_engine.py build/brief/storyboard.json build/manifest.json build/assets
+      - name: Turkish EMA narration
+        run: python studio/narration_engine.py build/brief/storyboard.json build/audio
+      - name: Render original V14 motion and documentary
+        run: python studio/v14_fiber_review.py build
+      - name: Render independent vertical Short with complete narration
+        run: python studio/v14_fiber_review.py build --short
+      - name: Generate three thumbnail candidates with original logo
+        env:
+          PYTHONPATH: studio
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          from thumbnail_v11 import generate
+          root=Path('build/render')
+          generate(root/'video.mp4',root,'İNTERNET IŞIKLA NASIL TAŞINIYOR?')
+          logo=Image.open(root/'logo.png').convert('RGBA')
+          logo.thumbnail((115,115))
+          for p in [root/'thumbnail.jpg',*sorted((root/'thumbnail-candidates').glob('*.jpg'))]:
+              bg=Image.open(p).convert('RGB')
+              bg.paste(logo,(1280-logo.width-28,28),logo)
+              bg.save(p,quality=93,optimize=True)
+              assert bg.size==(1280,720) and p.stat().st_size<2000000
+          PY
+      - name: Independent QC on final exports and footage evidence
+        if: always()
+        run: |
+          failed=0
+          python studio/quality_engine.py build/render/video.mp4 build/qc-long.json || failed=1
+          python studio/quality_engine.py build/short/video.mp4 build/qc-short.json --vertical || failed=1
+          python -c 'import json; assert json.load(open("build/footage/status.json"))["passed"], "Real footage still missing; review only"' || failed=1
+          exit "$failed"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v14-fiber-optic-review
+          path: |
+            build/episode.json
+            build/brief/
+            build/manifest.json
+            build/assets/
+            build/audio/narration_report.json
+            build/footage/status.json
+            build/footage/fiber-splice.mp4
+            build/shot-plan.json
+            build/render/video.mp4
+            build/render/captions.srt
+            build/render/description.txt
+            build/render/thumbnail.jpg
+            build/render/thumbnail-candidates/
+            build/short/video.mp4
+            build/short/captions.srt
+            build/short/description.txt
+            build/short/title.txt
+            build/qc-long.json
+            build/qc-short.json
+            build/audio-final.json
+          if-no-files-found: error
