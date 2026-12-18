@@ -1,0 +1,100 @@
+name: Schedule approved production artifact
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        required: true
+        type: string
+      artifact_name:
+        required: true
+        type: string
+      format:
+        required: true
+        type: choice
+        options: [long, short]
+      title:
+        required: true
+        type: string
+      topic:
+        required: true
+        type: string
+      publish_at:
+        description: ISO 8601 timestamp with timezone
+        required: true
+        type: string
+permissions:
+  actions: read
+  contents: read
+concurrency:
+  group: kesif-youtube-publish
+  cancel-in-progress: false
+jobs:
+  schedule:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      FORMAT: ${{ inputs.format }}
+      VIDEO_TITLE: ${{ inputs.title }}
+      VIDEO_TOPIC: ${{ inputs.topic }}
+      YOUTUBE_PUBLISH_AT: ${{ inputs.publish_at }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require successful production
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          test "$(gh run view "$RUN_ID" --json conclusion --jq .conclusion)" = success
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.artifact_name }}
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+          path: publish
+      - name: Validate quality and publication package
+        run: |
+          python - <<'PY'
+          import json,os,datetime
+          from pathlib import Path
+          from zoneinfo import ZoneInfo
+          p=Path('publish')
+          fmt=os.environ['FORMAT']
+          d=p/('render' if fmt=='long' else 'short')
+          q=json.loads((p/('qc-'+fmt+'.json')).read_text())
+          assert q['passed'] and not q['errors'] and not q['review_required'] and not q['black_segments']
+          for name in ('video.mp4','captions.srt','description.txt'):
+              assert (d/name).stat().st_size>0
+          desc=(d/'description.txt').read_text()
+          footer='🎬 Video Sponsoru: Kartvizit Marketim\nProfesyonel kartvizit tasarımları ve premium baskı çözümleri için: https://www.kartvizitmarketim.com/'
+          assert desc.strip().endswith(footer)
+          # Require explicit verified editorial and licensing evidence from production.
+          evidence=json.loads((p/'publication-evidence.json').read_text())
+          assert evidence['editorial_verified'] is True and evidence['licenses_verified'] is True
+          assert evidence['duplicate_checked'] is True and evidence['real_footage_verified'] is True
+          assert evidence['mobile_visual_verified'] is True
+          assert evidence[fmt]['title']==os.environ['VIDEO_TITLE']
+          t=datetime.datetime.fromisoformat(os.environ['YOUTUBE_PUBLISH_AT'])
+          assert t.tzinfo is not None
+          t=t.astimezone(ZoneInfo('Europe/Istanbul'))
+          allowed=({1:(19,0),3:(19,0),6:(10,0)} if fmt=='long' else {i:((20,30) if i in (1,3) else (18,0)) for i in range(7)})
+          assert allowed.get(t.weekday())==(t.hour,t.minute) and t.second==0
+          assert t>datetime.datetime.now(t.tzinfo)+datetime.timedelta(minutes=2)
+          if fmt=='long':
+              assert 0<(d/'thumbnail.jpg').stat().st_size<2000000
+          with open(os.environ['GITHUB_ENV'],'a') as f:
+              f.write('VIDEO_ROOT='+str(d)+'\nREQUIRE_THUMBNAIL='+('true' if fmt=='long' else 'false')+'\n')
+          PY
+      - run: pip install google-api-python-client google-auth pillow
+      - name: Upload privately and verify schedule
+        env:
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+        run: python studio/schedule_youtube.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: publication-confirmation
+          path: |
+            publish/render/schedule.json
+            publish/short/schedule.json
+          if-no-files-found: warn
