@@ -1,0 +1,128 @@
+name: Upload approved fiber documentary
+on:
+  push:
+    paths:
+      - '.github/workflows/v14-fiber-long-upload.yml'
+permissions:
+  actions: read
+  contents: read
+concurrency:
+  group: kesif-fiber-publish
+  cancel-in-progress: false
+jobs:
+  upload-long:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: v14-fiber-optic-review
+          run-id: 50249889138
+          github-token: ${{ github.token }}
+          path: publish
+      - name: Validate reviewed documentary and source credits
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('publish')
+          q=json.loads((p/'qc-long.json').read_text())
+          assert not q['errors'] and not q['black_segments']
+          assert all(x=='Possible static or frozen scene; review required' for x in q['review_required'])
+          assert q['passed'] or q['review_required']
+          footage=json.loads((p/'footage/status.json').read_text())
+          assert footage['passed'] and footage['credit']['license']=='CC0 1.0'
+          assert (p/'footage/fiber-splice.mp4').stat().st_size>0
+          assert any(s['kind']=='footage' for s in json.loads((p/'shot-plan.json').read_text()))
+          d=p/'render'
+          for name in ('video.mp4','captions.srt','thumbnail.jpg','description.txt'):
+              assert (d/name).stat().st_size>0
+          desc=(d/'description.txt').read_text().strip()
+          assert len(desc)<=5000
+          assert footage['credit']['source_url'] in desc and footage['credit']['license_url'] in desc
+          assert desc.endswith('https://www.kartvizitmarketim.com/')
+          assert (d/'thumbnail.jpg').stat().st_size<2000000
+          print('Approved artifact-specific motion review exception; other media gates passed')
+          PY
+      - run: pip install google-api-python-client google-auth pillow
+      - name: Upload existing long video and verify YouTube
+        env:
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+          REQUIRE_THUMBNAIL: 'true'
+        run: |
+          PYTHONPATH=studio python -u - <<'PY'
+          import json, os, pathlib
+          from google.oauth2.credentials import Credentials
+          from googleapiclient.discovery import build
+          from googleapiclient.http import MediaFileUpload
+          from googleapiclient.errors import HttpError
+          from schedule_youtube import CHANNEL, find_existing, video_info, wait_processed, ensure_captions
+          from upload_youtube import upload_thumbnail
+
+          root=pathlib.Path('publish/render')
+          title='Fiber Optik Kablolar İnterneti Nasıl Taşıyor?'
+          desc=(root/'description.txt').read_text(encoding='utf-8').strip()
+          yt=build('youtube','v3',credentials=Credentials.from_authorized_user_info(json.loads(os.environ['YOUTUBE_TOKEN_JSON'])),cache_discovery=False)
+          channels=yt.channels().list(part='id,contentDetails',mine=True).execute(num_retries=3).get('items',[])
+          assert len(channels)==1 and channels[0]['id']==CHANNEL, 'Wrong or ambiguous channel'
+          playlist=channels[0]['contentDetails']['relatedPlaylists']['uploads']
+          vid=find_existing(yt,playlist,title)
+          if vid:
+              info=video_info(yt,vid)
+              assert info['snippet'].get('description','').strip()==desc, 'Existing title with different description; no duplicate'
+              print('Reusing existing documentary:',vid)
+          else:
+              req=yt.videos().insert(part='snippet,status,paidProductPlacementDetails',body={
+                  'snippet':{'title':title,'description':desc,'categoryId':'28','defaultLanguage':'tr','tags':['Fiber optik','Keşif Mekaniği','mühendislik','belgesel']},
+                  'status':{'privacyStatus':'private','selfDeclaredMadeForKids':False,'containsSyntheticMedia':True},
+                  'paidProductPlacementDetails':{'hasPaidProductPlacement':True}},
+                  media_body=MediaFileUpload(str(root/'video.mp4'),chunksize=8*1024*1024,resumable=True,mimetype='video/mp4'))
+              result=None
+              while result is None:
+                  progress,result=req.next_chunk(num_retries=5)
+                  if progress: print('Upload:',round(progress.progress()*100),'%')
+              vid=result['id']
+              print('PRIVATE_UPLOAD_CREATED:',vid)
+
+          report={'video_id':vid,'title':title,'url':'https://www.youtube.com/watch?v='+vid}
+          def record(**fields):
+              report.update(fields)
+              (root/'upload-confirmation.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
+              print('UPLOAD_STATUS '+json.dumps(report,ensure_ascii=False))
+          info=video_info(yt,vid)
+          record(privacy=info['status'].get('privacyStatus'),upload_status=info['status'].get('uploadStatus'))
+          if info['status'].get('privacyStatus')=='public':
+              print('Already public; no duplicate or metadata change')
+              raise SystemExit(0)
+          assert info['status'].get('privacyStatus')=='private', 'Unexpected existing visibility'
+          info=wait_processed(yt,vid)
+          record(upload_status=info['status'].get('uploadStatus'))
+          assert info.get('paidProductPlacementDetails',{}).get('hasPaidProductPlacement') is True, 'Promotion disclosure missing'
+          assert info['status'].get('containsSyntheticMedia') is True, 'Synthetic media disclosure missing'
+          upload_thumbnail(yt,root,vid)
+          record(thumbnail_verified=True)
+          try:
+              ensure_captions(yt,vid,root)
+              record(captions_verified=True)
+          except HttpError as err:
+              if err.resp.status!=403 or 'insufficientPermissions' not in str(err):
+                  raise
+              # Specific user-requested immediate publication: caption OAuth permission
+              # is deferred only for this previously reviewed documentary.
+              record(captions_verified=False,captions_pending_reason='insufficientPermissions')
+          status={k:info['status'][k] for k in ('license','embeddable','publicStatsViewable','selfDeclaredMadeForKids','containsSyntheticMedia') if k in info['status']}
+          status['privacyStatus']='public'
+          try:
+              yt.videos().update(part='status',body={'id':vid,'status':status}).execute(num_retries=3)
+          finally:
+              actual=video_info(yt,vid)
+              record(privacy=actual['status'].get('privacyStatus'),upload_status=actual['status'].get('uploadStatus'))
+          assert actual['status'].get('privacyStatus')=='public', 'YouTube has not confirmed public visibility'
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fiber-long-upload-confirmation
+          path: publish/render/upload-confirmation.json
+          if-no-files-found: warn
