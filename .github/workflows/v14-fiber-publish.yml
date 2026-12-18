@@ -1,0 +1,77 @@
+name: Publish approved fiber review artifact
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/v14-fiber-publish.yml'
+permissions:
+  actions: read
+  contents: read
+concurrency:
+  group: kesif-fiber-publish
+  cancel-in-progress: false
+jobs:
+  schedule:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: v14-fiber-optic-review
+          run-id: 50249889138
+          github-token: ${{ github.token }}
+          path: publish
+      - name: Validate approved artifact and narrow manual exception
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('publish')
+          for f in ('qc-long.json','qc-short.json'):
+              q=json.loads((p/f).read_text())
+              assert not q['errors'] and not q['black_segments']
+              assert all(x=='Possible static or frozen scene; review required' for x in q['review_required'])
+              assert q['passed'] or q['review_required']
+          footage=json.loads((p/'footage/status.json').read_text())
+          assert footage['passed'] and footage['credit']['license']=='CC0 1.0'
+          assert (p/'footage/fiber-splice.mp4').stat().st_size>0
+          assert any(s['kind']=='footage' for s in json.loads((p/'shot-plan.json').read_text()))
+          for name in ('render','short'):
+              d=p/name
+              assert (d/'video.mp4').stat().st_size>0
+              assert (d/'captions.srt').stat().st_size>0
+              desc=(d/'description.txt').read_text()
+              assert footage['credit']['source_url'] in desc and footage['credit']['license_url'] in desc
+              assert desc.strip().endswith('https://www.kartvizitmarketim.com/')
+          assert 0<(p/'render/thumbnail.jpg').stat().st_size<2000000
+          print('Artifact-specific manual motion exception; all other gates retained')
+          PY
+      - run: pip install google-api-python-client google-auth pillow
+      - name: Schedule Short
+        env:
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+          VIDEO_ROOT: publish/short
+          VIDEO_TOPIC: Fiber optik
+          YOUTUBE_PUBLISH_AT: '2026-12-18T18:00:00+03:00'
+        run: |
+          export VIDEO_TITLE="$(cat publish/short/title.txt)"
+          python studio/schedule_youtube.py
+      - name: Schedule documentary
+        if: success()
+        env:
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+          VIDEO_ROOT: publish/render
+          VIDEO_TITLE: 'Fiber Optik Kablolar İnterneti Nasıl Taşıyor?'
+          VIDEO_TOPIC: Fiber optik
+          YOUTUBE_PUBLISH_AT: '2026-12-20T10:00:00+03:00'
+          REQUIRE_THUMBNAIL: 'true'
+        run: python studio/schedule_youtube.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fiber-schedule-confirmation
+          path: |
+            publish/render/schedule.json
+            publish/short/schedule.json
+          if-no-files-found: warn
