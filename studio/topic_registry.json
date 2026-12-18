@@ -115,13 +115,17 @@
       "id": "fiber-optik",
       "topic": "Fiber Optik Kablolar İnterneti Nasıl Taşıyor?",
       "long": {
-        "status": "script_ready"
+        "status": "production_in_progress"
       },
       "short": {
-        "status": "script_ready"
+        "status": "production_in_progress"
       },
       "workflow": "v14-fiber-review.yml",
-      "episode": "episodes/fiber-optik/episode.json"
+      "episode": "episodes/fiber-optik/episode.json",
+      "run_id": 50249889138,
+      "production_commit": "4e70f87110e413fb97bd47d714adc85ec65c77b6",
+      "artifact": "v14-fiber-optic-review",
+      "note": "Resume this run/artifact; do not submit additional production for this topic. Review-only: no YouTube upload until both QC reports, footage and editorial checks pass."
     }
   ],
   "note": "Two old snow versions are private, not publication candidates. Existing topic IDs and their equivalent titles must not be regenerated."
