@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "channel": "UChAIL8nxiUg3VlXapF8m4CQ",
-  "verified_at": "2026-12-18",
+  "verified_at": "2026-12-21",
   "topics": [
     {
       "id": "marmaray",
@@ -115,17 +115,23 @@
       "id": "fiber-optik",
       "topic": "Fiber Optik Kablolar İnterneti Nasıl Taşıyor?",
       "long": {
-        "status": "production_in_progress"
+        "status": "public",
+        "video_id": "BZNMPn5z1ps",
+        "published_by": "user_manual",
+        "verified_at": "2026-12-21"
       },
       "short": {
-        "status": "production_in_progress"
+        "status": "public",
+        "video_id": "WQJhb9t5m00",
+        "published_by": "user_manual",
+        "verified_at": "2026-12-21"
       },
       "workflow": "v14-fiber-review.yml",
       "episode": "episodes/fiber-optik/episode.json",
       "run_id": 50249889138,
       "production_commit": "4e70f87110e413fb97bd47d714adc85ec65c77b6",
       "artifact": "v14-fiber-optic-review",
-      "note": "Resume this run/artifact; do not submit additional production for this topic. Review-only: no YouTube upload until both QC reports, footage and editorial checks pass."
+      "note": "User confirmed both formats public; no reupload or regeneration."
     }
   ],
   "note": "Two old snow versions are private, not publication candidates. Existing topic IDs and their equivalent titles must not be regenerated."
