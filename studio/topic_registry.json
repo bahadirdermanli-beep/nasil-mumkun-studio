@@ -132,6 +132,22 @@
       "production_commit": "4e70f87110e413fb97bd47d714adc85ec65c77b6",
       "artifact": "v14-fiber-optic-review",
       "note": "User confirmed both formats public; no reupload or regeneration."
+    },
+    {
+      "id": "maglev",
+      "topic": "Maglev trenleri raylara dokunmadan nasıl ilerliyor?",
+      "long": {
+        "status": "production_in_progress"
+      },
+      "short": {
+        "status": "pending_packaging"
+      },
+      "workflow": "v13-topic-production.yml",
+      "production_commit": "0ca69f5b526f0a122482291013f81e4dabf11a37",
+      "run_id": 50776553325,
+      "requested_at": "2026-12-21",
+      "expected_artifact": "v13-topic-review",
+      "note": "Resume this production only. Review V14 motion, footage and both QC reports before scheduling."
     }
   ],
   "note": "Two old snow versions are private, not publication candidates. Existing topic IDs and their equivalent titles must not be regenerated."
