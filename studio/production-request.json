@@ -1,7 +1,8 @@
 {
-  "id": "dam-pilot",
-  "topic": "Barajlar milyarlarca ton suyu nasıl tutuyor? Hidrostatik basınç, beton ağırlık ve kemer barajlar",
+  "id": "maglev",
+  "topic": "Maglev trenleri raylara dokunmadan nasıl ilerliyor? Manyetik kaldırma, doğrusal motor ve yönlendirme sistemleri",
   "publish": false,
   "budget": 0,
-  "attempt": 8
+  "attempt": 1,
+  "requested_at": "2026-12-21T13:00:00+03:00"
 }
